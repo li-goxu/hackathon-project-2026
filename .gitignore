@@ -1,0 +1,12 @@
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.local
+dist/
+build/
+.autoloop_last_msg.txt
+.scout_last_msg.txt
+STOP
+STOP_SCOUT
