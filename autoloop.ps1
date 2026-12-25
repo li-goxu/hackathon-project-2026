@@ -103,16 +103,19 @@ function Invoke-CodexStep($prompt) {
     return 0
   }
 
+  $OutputEncoding = [System.Text.Encoding]::UTF8
+  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
   # Try Primary Provider (local CPA 8317) first
   Write-Host "[Codex] Running with provider: $PrimaryProvider" -ForegroundColor Green
-  & codex exec --approve-for-me --skip-git-repo-check -C $Root -c "model_provider=`"$PrimaryProvider`"" -o $LastMsgFile $prompt
+  $prompt | & codex exec --approve-for-me --skip-git-repo-check -C $Root -c "model_provider=`"$PrimaryProvider`"" -o $LastMsgFile - | Out-Host
   if ($LASTEXITCODE -eq 0) { return 0 }
 
   # Fallback to backup relay API if CPA failed / rate-limited
   if ($FallbackProvider -and ($FallbackProvider -ne $PrimaryProvider)) {
     Write-Host "[Codex] Primary provider failed (exit $LASTEXITCODE). Switching to fallback: $FallbackProvider" -ForegroundColor Yellow
     Append-IterLog "WARN: Primary provider '$PrimaryProvider' failed, falling back to '$FallbackProvider'"
-    & codex exec --approve-for-me --skip-git-repo-check -C $Root -c "model_provider=`"$FallbackProvider`"" -o $LastMsgFile $prompt
+    $prompt | & codex exec --approve-for-me --skip-git-repo-check -C $Root -c "model_provider=`"$FallbackProvider`"" -o $LastMsgFile - | Out-Host
     return $LASTEXITCODE
   }
   return $LASTEXITCODE
