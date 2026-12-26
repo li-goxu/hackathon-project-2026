@@ -23,6 +23,7 @@ const wood=real('wood',0xd7a579),oak=real('wood',0xd7ae83),wall=real('wall',0xe7
 const mat=(color:number)=>new T.MeshStandardMaterial({color,roughness:.84})
 const brass=new T.MeshStandardMaterial({color:0xc49b66,roughness:.42,metalness:.78})
 const mess=new T.Group(),neat=new T.Group();scene.add(mess,neat)
+const blanketObjects:T.Group[]=[],paperCupGroups:T.Group[]=[]
 type M=T.Material|number
 function obj(g:T.BufferGeometry,m:M,x:number,y:number,z:number,p:T.Object3D=scene){
  let a=new T.Mesh(g,typeof m==='number'?mat(m):m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;p.add(a);return a
@@ -97,11 +98,15 @@ for(let side of [-1,1]){
 }
 for(let clean of [false,true]){
  const parent=clean?neat:mess
+ const blanketObject=new T.Group()
+ blanketObject.name=clean?'tidy-blanket':'messy-blanket'
+ blanketObject.userData.interactive='blanket'
+ parent.add(blanketObject);blanketObjects.push(blanketObject)
  const sheet=(u:number,v:number)=>{
  let x=(u-.5)*1.59,z=v*2.11-1.88
  let drop=Math.max(0,abs(x)-.757,z-.216)*1.6
  return new V(x,.61-drop+(.003+.003*+!clean)*sin(21*x+16*z+2*sin(z*6))*sin(z*13-x*6)*(.35+.6*u)+.005*sin(46*x+z*20),z)}
- fabric(sheet,linen, 86,100,parent);seam(sheet,0x465469,.004,parent)
+ fabric(sheet,linen, 86,100,blanketObject);seam(sheet,0x465469,.004,blanketObject)
  const blanket=(u:number,v:number)=>{
  let x=u*(clean?1.74:2.11)-(clean?.87:1.25),z=(clean?-1.12:-.89+.17*cos(u*6)+.055*sin(12*u))*(1-v)+v*(clean?.215:.355+.08*sin(9*u))
  const left=Math.max(0,-x-.815),right=Math.max(0,x-.744),end=Math.max(0,z-.304)
@@ -110,7 +115,7 @@ for(let clean of [false,true]){
  let y=.649+(.002*abs(sin(40*PI*u)*sin(32*PI*v)))+(clean?.12:1)*(ripple+ridge)+.002*sin(x*65+z*33);y=Math.max(.629,y)
  const fall=(d:number)=>Math.hypot(.065,d)-.065
  return new V(x+fall(left)-fall(right)+.047*(sin(z*15)+.25*sin(33*z))*Math.min(1,left*6),y-fall(left)*1.39-fall(right)-fall(end)*.86,z-fall(end)+.036*sin(x*22)*Math.min(1,end*8))}
- fabric(blanket,quilt, 162,140,parent);seam(blanket,0x817349,.007,parent)
+ fabric(blanket,quilt, 162,140,blanketObject);seam(blanket,0x817349,.007,blanketObject)
 }
 
 // Fruit crate and reading corner
@@ -145,10 +150,14 @@ const label=new T.CanvasTexture(cup.canvas);label.colorSpace=T.SRGBColorSpace;la
 const printed=new T.MeshStandardMaterial({map:label})
 for(let i=0;i<3;i++){
  let x=-1.07-i*.193,z=-1.53+rand()*.53
- cyl(printed,x,.068,z,.065,.134,.047,mess)
- cyl(0x65412b,x,.136,z,.061,.002,.061,mess)
- obj(new T.TorusGeometry(.064,.004,6,30),ivory,x,.135,z,mess).rotation.x=PI/2
- ao(x,0,z,.23,.24,.82,mess)
+ const paperCup=new T.Group()
+ paperCup.name='noodle-cup-'+(i+1)
+ paperCup.userData.interactive='paper-cup'
+ paperCup.position.set(x,0,z);mess.add(paperCup);paperCupGroups.push(paperCup)
+ cyl(printed,0,.068,0,.065,.134,.047,paperCup)
+ cyl(0x65412b,0,.136,0,.061,.002,.061,paperCup)
+ obj(new T.TorusGeometry(.064,.004,6,30),ivory,0,.135,0,paperCup).rotation.x=PI/2
+ ao(0,0,0,.23,.24,.82,paperCup)
 }
 for(let i=0;i<2;i++){
  const sock=(u:number,v:number)=>new V(-1.29+.11*i+.029*sin(3.6*v)+.048*(u-.5)*2,-.001+.026*sin(PI*u)*sin(PI*v)+.002*sin(18*v+u*5),-.52+i*.21+.26*v+.025*u)

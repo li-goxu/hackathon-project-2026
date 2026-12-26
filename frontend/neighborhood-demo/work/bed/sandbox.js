@@ -134,6 +134,10 @@ function installPlay(){let hotMusic;
  bind(0,keysBoard,'木琴接龙',demo,[-.96,.105,2.58])
  hotMusic={demo,music,board:keysBoard}
  })
+ const blanketInteraction=bind(0,blanketObjects,'掖好被角',()=>say(clean?'被角已经铺得整整齐齐。今晚可以安心睡个好觉。':'把被角轻轻掖好，屋里看起来舒服多了。'),[0,.72,-.82],3.2)
+ blanketInteraction.always=true
+ const paperCupInteraction=bind(0,paperCupGroups,'看看纸罐子',()=>say('纸罐子里还留着一点汤香。陈伯做的晚饭真暖胃。'),[-1.27,.16,-1.48],2.8)
+ paperCupInteraction.always=true
  const blinds=find(0,p=>Math.abs(p.x-1.745)<.001)
  let shut=false
  bind(0,blinds,'转动百叶窗',()=>{shut=!shut;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;sun.intensity=5-4.55*(shut?u:1-u)})},[1.74,1.93,-.67],3.1)
