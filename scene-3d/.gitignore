@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.cache/
+.tools/
+.store/
+.state/
+.pnpm/
+.env
+.check/

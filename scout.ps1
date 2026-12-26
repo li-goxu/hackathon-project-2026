@@ -1,68 +1,51 @@
 ﻿<#
 .SYNOPSIS
-  2026 π客松 — 持续侦察与创意晋升环 (ScoutLoop)
+  2026 π客松 — 极简快读版持续社交创意侦察环 (ShortScout)
   特性:
-    1. 侦察本身无长冷却，持续搜集相关项目/新闻/竞品/交互细节并沉淀到 IDEAS_INBOX.md
-    2. 独立的「高分晋升冷却」(默认 90 分钟最多自动晋升 1 条进 BACKLOG.md)，防止冲爆施工队列
-    3. Codex 侦察进程以 read-only 沙盒运行，绝不直接改代码，避免与 autoloop.ps1 冲突
-    4. 过了 FreezeTime (默认 12/27 08:00) 自动禁止新功能，转为只输出「体验优化/路演增强」任务
-    5. 主服务 CPA (OpenAI) 失败自动切备用中转站 (relaycore)
-.EXAMPLE
-  .\scout.ps1 -PromoteCooldownMinutes 90 -MinScore 8.5
-  .\scout.ps1 -DryRun
+    1. 专注「社交/熟人/亲友/校园/城市」真实产品创意（不找游戏、不找苦情公益工具）
+    2. 每个点子极度精简：仅输出【一句话定位 + 2~3条核心功能 + 参考产品】，3秒看完一个
+    3. 持续写入 IDEAS_SHORT.md，每 3 轮更新极简总榜到 SHORT_RANKING.md
 #>
 param(
-  [int]$MaxRounds = 200,
-  [int]$LoopPauseSeconds = 15,
-  [int]$PromoteCooldownMinutes = 90,
-  [double]$MinScore = 8.5,
-  [int]$MaxOpenBacklog = 4,
-  [string]$FreezeTime = "2026-12-27 08:00:00",
+  [int]$DurationMinutes = 60,
+  [int]$MaxRounds = 60,
+  [int]$LoopPauseSeconds = 10,
+  [int]$RankEveryRounds = 3,
   [string]$PrimaryProvider = "OpenAI",
-  [string]$FallbackProvider = "relaycore",
-  [switch]$DryRun
+  [string]$FallbackProvider = "relaycore"
 )
 
 $ErrorActionPreference = "Continue"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 
-$BacklogFile   = Join-Path $Root "BACKLOG.md"
-$InboxFile     = Join-Path $Root "IDEAS_INBOX.md"
+$InboxFile     = Join-Path $Root "IDEAS_SHORT.md"
+$RankingFile   = Join-Path $Root "SHORT_RANKING.md"
 $StopFile      = Join-Path $Root "STOP"
 $StopScoutFile = Join-Path $Root "STOP_SCOUT"
 $LastOutFile   = Join-Path $Root ".scout_last_msg.txt"
 
-$FreezeDt = [datetime]::Parse($FreezeTime)
-$LastPromoteTime = [datetime]::MinValue
+$EndTime = (Get-Date).AddMinutes($DurationMinutes)
 
-function Write-Banner($text) {
-  Write-Host "`n------------------------------------------------------------" -ForegroundColor Magenta
-  Write-Host "  $text" -ForegroundColor Magenta
-  Write-Host "------------------------------------------------------------" -ForegroundColor Magenta
-}
-
-function Get-OpenBacklogCount {
-  if (-not (Test-Path $BacklogFile)) { return 0 }
-  $lines = Get-Content -Path $BacklogFile -Encoding UTF8
-  return ($lines | Where-Object { $_ -match '^\s*-\s*\[\s\]\s*' }).Count
-}
+$Angles = @(
+  "海外 Z 世代爆火小众熟人社交（参考 Airbuds、Bump、Frenzy、Retro、Cappuccino、Howbout 等），提炼极简日常互动功能",
+  "反线上尬聊、促成线下真实见面的社交产品（参考 Partiful、222、The Breakfast、Doubles Social、Beli），提炼低门槛约局/共历功能",
+  "小红书/即刻/少数派 2025-2026 爆火的中国年轻人情感、熟人、室友、搭子、亲情轻社交独立产品，提炼高复购核心功能",
+  "用声音、音乐、地理位置、照片或共享清单把【我爱你（友情/亲情/爱情/城市/校园）】做成高频日常社交组件的产品",
+  "小圈子（2-8人）长期关系沉淀与反算法私密空间（共享黑话、共同记忆、无压力状态同步、温柔边界表达）"
+)
 
 function Invoke-ScoutCodex($prompt) {
-  if ($DryRun) {
-    Write-Host "[DryRun] Would run read-only Codex scout." -ForegroundColor Cyan
-    $mockJson = '{"title":"一键演示模式与流式打字动效","category":"polish","score":8.8,"source":"行业标杆 Demo 对比","comparison":"当前项目缺少现场防翻车的一键预设输入与结果流式动效","backlog_task":"在前端增加一键填入高光示例按钮，并为 AI 返回结果加上流畅的渐进展示动效"}'
-    Set-Content -Path $LastOutFile -Value $mockJson -Encoding UTF8
-    return 0
-  }
+  $OutputEncoding = [System.Text.Encoding]::UTF8
+  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-  Write-Host "[Scout] Running read-only Codex via $PrimaryProvider..." -ForegroundColor Green
-  & codex exec -s read-only --skip-git-repo-check -C $Root -c "model_provider=`"$PrimaryProvider`"" -o $LastOutFile $prompt
+  Write-Host "[ShortScout] Calling Codex ($PrimaryProvider)..." -ForegroundColor Green
+  $prompt | & codex exec -s read-only --skip-git-repo-check -C $Root -c "model_provider=`"$PrimaryProvider`"" -o $LastOutFile - | Out-Host
   if ($LASTEXITCODE -eq 0) { return 0 }
 
   if ($FallbackProvider -and ($FallbackProvider -ne $PrimaryProvider)) {
-    Write-Host "[Scout] Primary failed (exit $LASTEXITCODE), switching to $FallbackProvider..." -ForegroundColor Yellow
-    & codex exec -s read-only --skip-git-repo-check -C $Root -c "model_provider=`"$FallbackProvider`"" -o $LastOutFile $prompt
+    Write-Host "[ShortScout] Switching to $FallbackProvider..." -ForegroundColor Yellow
+    $prompt | & codex exec -s read-only --skip-git-repo-check -C $Root -c "model_provider=`"$FallbackProvider`"" -o $LastOutFile - | Out-Host
     return $LASTEXITCODE
   }
   return $LASTEXITCODE
@@ -70,125 +53,77 @@ function Invoke-ScoutCodex($prompt) {
 
 function Parse-ScoutJson($rawText) {
   if (-not $rawText) { return $null }
-  # Extract JSON block if wrapped in markdown fences or prose
-  $cleaned = $rawText.Trim()
-  if ($cleaned -match '(?s)\{.*\}') {
-    $jsonStr = $Matches[0]
-    try {
-      return ($jsonStr | ConvertFrom-Json)
-    } catch {
-      return $null
-    }
+  if ($rawText.Trim() -match '(?s)\{.*\}') {
+    try { return ($Matches[0] | ConvertFrom-Json) } catch { return $null }
   }
   return $null
 }
 
-Write-Banner "ScoutLoop 启动 | 晋升冷却: ${PromoteCooldownMinutes}分钟 | 阈值: >=$MinScore | 封版锁: $FreezeTime"
-Write-Host "提示：按 Ctrl+C 停止，或新建 STOP / STOP_SCOUT 文件优雅退出。" -ForegroundColor DarkGray
+function Run-RankingPass($roundNum) {
+  $rankPrompt = @"
+请阅读根目录的 IDEAS_SHORT.md，对里面所有社交产品点子做一次极简评估和排名。
+要求极度精简，直接输出 Markdown 表格（不要长篇大论）：
+# 社交创意极简总榜（第 $roundNum 轮）
+| 排名 | 产品名 | 爱的维度 | 总分 | 一句话核心功能 | 淘汰/保留理由 |
+只保留 Top 10，外加 3 行以内的「最强推荐」总结。
+"@
+  $code = Invoke-ScoutCodex $rankPrompt
+  if ($code -eq 0 -and (Test-Path $LastOutFile)) {
+    $md = Get-Content -Path $LastOutFile -Raw -Encoding UTF8
+    if ($md -and $md.Trim().Length -gt 50) {
+      $ts = Get-Date -Format "HH:mm:ss"
+      Set-Content -Path $RankingFile -Value ("<!-- 更新于 $ts -->`n`n" + $md.Trim()) -Encoding UTF8
+      Write-Host "[Ranking] Updated SHORT_RANKING.md" -ForegroundColor Cyan
+    }
+  }
+}
 
+$successRounds = 0
 for ($round = 1; $round -le $MaxRounds; $round++) {
-  if ((Test-Path $StopFile) -or (Test-Path $StopScoutFile)) {
-    Write-Host "`n[STOP] 检测到停止文件，侦察环优雅退出。" -ForegroundColor Yellow
-    break
-  }
-
-  $now = Get-Date
-  $isFrozen = ($now -ge $FreezeDt)
-  $phaseLabel = if ($isFrozen) { "POST-FREEZE (仅优化与路演抛光)" } else { "ACTIVE (创意发现 + 体验优化)" }
-
-  Write-Banner "Scout Round $round | $phaseLabel"
-
-  if ($isFrozen) {
-    $phaseRule = "当前已进入【封版后期】：严禁提出任何新增大功能！只允许寻找【视觉抛光、边界容错、加载反馈、演示丝滑度、路演对比亮点】类的极小高价值优化。"
-  } else {
-    $phaseRule = "当前处于【开发迭代期】：本届黑客松主题为【我爱你】（广义的爱：不仅限于恋爱，还包括友情、亲情、自我关怀、校园记忆、城市的山和水、人与万物的情感连接）。请联网搜索相关的最新开源项目、热门产品、黑客松获奖创意、数字人文/声音地图/情感互动网页或前沿交互细节，与当前项目横向对比，提炼 1 个当前项目没有、且能在 30 分钟内单轮落地的高光创意或体验优化。"
-  }
+  if ((Test-Path $StopFile) -or (Test-Path $StopScoutFile) -or ((Get-Date) -ge $EndTime)) { break }
+  $angle = $Angles[($round - 1) % $Angles.Count]
 
   $prompt = @"
-你是 2026 π客松「持续侦察与产品策略 Agent」（只读模式，不要修改任何文件）。
-请先阅读根目录的 SPEC.md、BACKLOG.md、IDEAS_INBOX.md 和 ITERATION_LOG.md，快速了解当前项目已经做了什么、排了什么任务、之前已经提过什么点子（严禁重复之前提过的点子！）。
-
-$phaseRule
-
-请务必只输出一个合法 JSON 对象（不要输出多余解释），字段严格如下：
+你是顶级消费级社交产品经理（只读模式）。主题：【我爱你】（广义：死党、恋人、家人、校园、城市）。
+严格要求：
+1. 不要游戏！不要苦情公益/残障/老人打卡工具！不要AI虚拟恋人/情书生成/普通漂流瓶！
+2. 先读 IDEAS_SHORT.md 去重，联网参考真实爆火社交产品，提出 1 个极简、新颖、有真实高频使用场景的社交产品点子。
+3. 本轮切口：$angle
+4. 极其简短！只输出合法 JSON，不要多余文字：
 {
-  "title": "简短标题（15字以内）",
-  "category": "feature 或 polish（封版后期必须是 polish）",
-  "score": 8.6,
-  "source": "你参考的外部产品/项目/新闻/黑客松案例名称或来源",
-  "comparison": "一句话横向对比：竞品好在哪里、我们当前缺什么、加上后对评委的冲击力",
-  "backlog_task": "可直接写进 BACKLOG.md 的一条具体、可执行、单轮可完成的任务描述"
+  "title": "产品名（8字以内）",
+  "dimension": "关系维度（如：死党/情侣/亲友/校园/城市）",
+  "ref": "参考的真实产品名（10字以内）",
+  "pitch": "一句话说清它干嘛（25字以内）",
+  "features": [
+    "核心功能1（20字以内）",
+    "核心功能2（20字以内）",
+    "核心功能3（20字以内）"
+  ]
 }
 "@
 
   $code = Invoke-ScoutCodex $prompt
-  if ($code -ne 0) {
-    Write-Host "[Scout] 本轮执行失败 (exit $code)，${LoopPauseSeconds} 秒后继续..." -ForegroundColor Red
-    Start-Sleep -Seconds $LoopPauseSeconds
-    continue
-  }
-
+  if ($code -ne 0) { Start-Sleep -Seconds $LoopPauseSeconds; continue }
   $raw = if (Test-Path $LastOutFile) { Get-Content -Path $LastOutFile -Raw -Encoding UTF8 } else { "" }
   $idea = Parse-ScoutJson $raw
+  if ($null -eq $idea) { Start-Sleep -Seconds $LoopPauseSeconds; continue }
 
-  if ($null -eq $idea) {
-    Write-Host "[Scout] 未能解析出合法 JSON，跳过本轮。" -ForegroundColor Yellow
-    Start-Sleep -Seconds $LoopPauseSeconds
-    continue
-  }
-
-  $score = [double]$idea.score
-  $cat   = if ($idea.category) { "$($idea.category)".ToLower() } else { "polish" }
-  $ts    = Get-Date -Format "MM-dd HH:mm"
-
-  # Check promotion eligibility
-  $minsSincePromote = if ($LastPromoteTime -eq [datetime]::MinValue) { 99999 } else { ((Get-Date) - $LastPromoteTime).TotalMinutes }
-  $openCount = Get-OpenBacklogCount
-  $promoted = $false
-  $skipReason = ""
-
-  if ($isFrozen -and $cat -eq "feature") {
-    $skipReason = "已过封版时间，禁止晋升新功能"
-  } elseif ($score -lt $MinScore) {
-    $skipReason = "评分 $score < 阈值 $MinScore"
-  } elseif ($minsSincePromote -lt $PromoteCooldownMinutes) {
-    $remain = [math]::Ceiling($PromoteCooldownMinutes - $minsSincePromote)
-    $skipReason = "晋升冷却中（剩余约 ${remain} 分钟）"
-  } elseif ($openCount -ge $MaxOpenBacklog) {
-    $skipReason = "BACKLOG 待办已有 $openCount 条（上限 $MaxOpenBacklog）"
-  } else {
-    $promoted = $true
-  }
-
-  $statusTag = if ($promoted) { "✅ 已自动晋升至 BACKLOG" } else { "📥 仅收入候选池（$skipReason）" }
-
-  # Write record to IDEAS_INBOX.md
+  $successRounds++
+  $ts = Get-Date -Format "HH:mm"
+  $feats = ($idea.features | ForEach-Object { "  - $_" }) -join "`n"
   $entry = @"
 
-### [$ts] $($idea.title) | 评分: $score | 类型: $cat | $statusTag
-- **参考来源**：$($idea.source)
-- **横向对比**：$($idea.comparison)
-- **建议任务**：$($idea.backlog_task)
+### [$ts] $($idea.title)（$($idea.dimension)｜参考：$($idea.ref)）
+- **定位**：$($idea.pitch)
+- **核心功能**：
+$feats
 "@
-  if (-not $DryRun) {
-    Add-Content -Path $InboxFile -Value $entry -Encoding UTF8
-  }
+  Add-Content -Path $InboxFile -Value $entry -Encoding UTF8
+  Write-Host "[ShortScout] +1 -> $($idea.title)" -ForegroundColor Green
 
-  Write-Host "[Scout] 发现: $($idea.title) | 分数: $score | $statusTag" -ForegroundColor Cyan
-
-  if ($promoted) {
-    $tag = if ($isFrozen) { "[Scout-Polish]" } else { "[Scout-$cat]" }
-    $taskLine = "- [ ] $tag $($idea.backlog_task)"
-    if (-not $DryRun) {
-      Add-Content -Path $BacklogFile -Value "`n$taskLine" -Encoding UTF8
-    }
-    $LastPromoteTime = Get-Date
-    Write-Host "[Promote] 已写入 BACKLOG.md: $taskLine" -ForegroundColor Green
+  if (($successRounds % $RankEveryRounds) -eq 0) {
+    Run-RankingPass $round
   }
-
-  if ($round -lt $MaxRounds) {
-    Start-Sleep -Seconds $LoopPauseSeconds
-  }
+  Start-Sleep -Seconds $LoopPauseSeconds
 }
-
-Write-Banner "ScoutLoop 运行结束"

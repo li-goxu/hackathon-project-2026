@@ -9,5 +9,12 @@ dist/
 build/
 .autoloop_last_msg.txt
 .scout_last_msg.txt
+.*.log
+*.log
+.cache/
+.store/
+.npm/
+.profile*/
+.tmp/
 STOP
 STOP_SCOUT
