@@ -1,0 +1,382 @@
+{
+  "7009": {
+    "detail": {
+      "taxon_id": 7009,
+      "name_zh": "豆雁",
+      "name_sci": "Anser fabalis",
+      "iconic_taxon": "Aves",
+      "category": "鸟类",
+      "photo_url": "https://static.inaturalist.org/photos/619078970/medium.jpg",
+      "wikipedia_url": "https://zh.wikipedia.org/zh-tw/豆雁",
+      "status": "LC",
+      "protected": false,
+      "taxonomy": [
+        {
+          "rank": "界",
+          "name_zh": "动物界",
+          "name_sci": "Animalia"
+        },
+        {
+          "rank": "门",
+          "name_zh": "脊索动物门",
+          "name_sci": "Chordata"
+        },
+        {
+          "rank": "纲",
+          "name_zh": "鸟纲",
+          "name_sci": "Aves"
+        },
+        {
+          "rank": "目",
+          "name_zh": "雁形目",
+          "name_sci": "Anseriformes"
+        },
+        {
+          "rank": "科",
+          "name_zh": "鸭科",
+          "name_sci": "Anatidae"
+        },
+        {
+          "rank": "属",
+          "name_zh": "雁属",
+          "name_sci": "Anser"
+        }
+      ],
+      "global_observations": 4905,
+      "wikipedia_summary": "<b>寒林豆雁</b>（中國大陸作<b>豆雁</b>，香港作<b>寒林豆雁</b>）（學名：<i>Anser fabalis</i>），又名大雁、鴻、東方豆雁、西伯利亞豆雁、普通大雁、麥鵝。本種與凍原豆雁被美國鳥類學會（英語：American Ornithological Society）與國際鳥類學者協會（英語：International Ornithologists' Union）視為不同種，但英國鳥類學會（英語：British Ornithologists' Union）將兩者視為同種，統稱為豆雁。本種是冬天會往南遷移的亞洲鳥類。"
+    },
+    "monthly_global": {
+      "1": 305,
+      "2": 256,
+      "3": 664,
+      "4": 1651,
+      "5": 554,
+      "6": 86,
+      "7": 46,
+      "8": 46,
+      "9": 206,
+      "10": 466,
+      "11": 330,
+      "12": 291
+    },
+    "monthly_city": {
+      "1": 8,
+      "2": 1,
+      "3": 1,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 1,
+      "10": 1,
+      "11": 1,
+      "12": 3
+    },
+    "yearly_city": {
+      "2016": 0,
+      "2017": 0,
+      "2018": 0,
+      "2019": 1,
+      "2020": 1,
+      "2021": 1,
+      "2022": 6,
+      "2023": 1,
+      "2024": 3,
+      "2025": 2,
+      "2026": 1
+    }
+  },
+  "128032": {
+    "detail": {
+      "taxon_id": 128032,
+      "name_zh": "构树",
+      "name_sci": "Broussonetia papyrifera",
+      "iconic_taxon": "Plantae",
+      "category": "植物",
+      "photo_url": "https://static.inaturalist.org/photos/442204752/medium.jpeg",
+      "wikipedia_url": "https://zh.wikipedia.org/wiki/構樹",
+      "status": "LC",
+      "protected": false,
+      "taxonomy": [
+        {
+          "rank": "界",
+          "name_zh": "植物界",
+          "name_sci": "Plantae"
+        },
+        {
+          "rank": "门",
+          "name_zh": "维管植物门",
+          "name_sci": "Tracheophyta"
+        },
+        {
+          "rank": "纲",
+          "name_zh": "木兰纲",
+          "name_sci": "Magnoliopsida"
+        },
+        {
+          "rank": "目",
+          "name_zh": "蔷薇目",
+          "name_sci": "Rosales"
+        },
+        {
+          "rank": "科",
+          "name_zh": "桑科",
+          "name_sci": "Moraceae"
+        },
+        {
+          "rank": "属",
+          "name_zh": "构属",
+          "name_sci": "Broussonetia"
+        }
+      ],
+      "global_observations": 41617,
+      "wikipedia_summary": "<b>构树</b>（学名：<i>Broussonetia papyrifera</i>；英語：paper mulberry、tapa cloth tree），是一种桑科构属的植物，也叫<b>楮树</b>、<b>榖樹</b>（榖音構）、鈔票樹、奶樹、噹噹樹、紙木 ，在臺灣又俗稱<b>鹿仔樹</b>。"
+    },
+    "monthly_global": {
+      "1": 1214,
+      "2": 1183,
+      "3": 2163,
+      "4": 5612,
+      "5": 4889,
+      "6": 4266,
+      "7": 4102,
+      "8": 3896,
+      "9": 3840,
+      "10": 4341,
+      "11": 3604,
+      "12": 2392
+    },
+    "monthly_city": {
+      "1": 0,
+      "2": 0,
+      "3": 3,
+      "4": 6,
+      "5": 24,
+      "6": 4,
+      "7": 6,
+      "8": 2,
+      "9": 3,
+      "10": 12,
+      "11": 1,
+      "12": 7
+    },
+    "yearly_city": {
+      "2016": 1,
+      "2017": 0,
+      "2018": 2,
+      "2019": 1,
+      "2020": 2,
+      "2021": 3,
+      "2022": 2,
+      "2023": 1,
+      "2024": 7,
+      "2025": 38,
+      "2026": 11
+    },
+    "flowering": {
+      "1": 13,
+      "2": 28,
+      "3": 221,
+      "4": 213,
+      "5": 102,
+      "6": 44,
+      "7": 38,
+      "8": 36,
+      "9": 34,
+      "10": 35,
+      "11": 30,
+      "12": 20
+    },
+    "fruiting": {
+      "1": 16,
+      "2": 11,
+      "3": 38,
+      "4": 90,
+      "5": 136,
+      "6": 428,
+      "7": 290,
+      "8": 99,
+      "9": 70,
+      "10": 38,
+      "11": 19,
+      "12": 24
+    }
+  },
+  "204491": {
+    "detail": {
+      "taxon_id": 204491,
+      "name_zh": "鹊鸲",
+      "name_sci": "Copsychus saularis",
+      "iconic_taxon": "Aves",
+      "category": "鸟类",
+      "photo_url": "https://static.inaturalist.org/photos/62295683/medium.jpg",
+      "wikipedia_url": "",
+      "status": "LC",
+      "protected": false,
+      "taxonomy": [
+        {
+          "rank": "界",
+          "name_zh": "动物界",
+          "name_sci": "Animalia"
+        },
+        {
+          "rank": "门",
+          "name_zh": "脊索动物门",
+          "name_sci": "Chordata"
+        },
+        {
+          "rank": "纲",
+          "name_zh": "鸟纲",
+          "name_sci": "Aves"
+        },
+        {
+          "rank": "目",
+          "name_zh": "雀形目",
+          "name_sci": "Passeriformes"
+        },
+        {
+          "rank": "科",
+          "name_zh": "鹟科",
+          "name_sci": "Muscicapidae"
+        },
+        {
+          "rank": "属",
+          "name_zh": "鹊鸲属",
+          "name_sci": "Copsychus"
+        }
+      ],
+      "global_observations": 46374,
+      "wikipedia_summary": "<b>鵲鴝</b>（學名：<i>Copsychus saularis</i>），又名豬屎渣、吱渣、信鳥或四喜，屬雀形目，鶇科。分佈於中國華南地區及長江以南一帶。 　　"
+    },
+    "monthly_global": {
+      "1": 3620,
+      "2": 3668,
+      "3": 3993,
+      "4": 6515,
+      "5": 4429,
+      "6": 3625,
+      "7": 3563,
+      "8": 2921,
+      "9": 2430,
+      "10": 3384,
+      "11": 4043,
+      "12": 3842
+    },
+    "monthly_city": {
+      "1": 17,
+      "2": 13,
+      "3": 18,
+      "4": 17,
+      "5": 29,
+      "6": 7,
+      "7": 12,
+      "8": 12,
+      "9": 21,
+      "10": 30,
+      "11": 39,
+      "12": 31
+    },
+    "yearly_city": {
+      "2016": 2,
+      "2017": 1,
+      "2018": 7,
+      "2019": 11,
+      "2020": 3,
+      "2021": 10,
+      "2022": 8,
+      "2023": 24,
+      "2024": 43,
+      "2025": 62,
+      "2026": 74
+    }
+  },
+  "2599": {
+    "detail": {
+      "taxon_id": 2599,
+      "name_zh": "普通翠鸟",
+      "name_sci": "Alcedo atthis",
+      "iconic_taxon": "Aves",
+      "category": "鸟类",
+      "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/61266631/medium.jpg",
+      "wikipedia_url": "https://zh.wikipedia.org/wiki/普通翠鸟",
+      "status": "LC",
+      "protected": false,
+      "taxonomy": [
+        {
+          "rank": "界",
+          "name_zh": "动物界",
+          "name_sci": "Animalia"
+        },
+        {
+          "rank": "门",
+          "name_zh": "脊索动物门",
+          "name_sci": "Chordata"
+        },
+        {
+          "rank": "纲",
+          "name_zh": "鸟纲",
+          "name_sci": "Aves"
+        },
+        {
+          "rank": "目",
+          "name_zh": "佛法僧目",
+          "name_sci": "Coraciiformes"
+        },
+        {
+          "rank": "科",
+          "name_zh": "翠鸟科",
+          "name_sci": "Alcedinidae"
+        },
+        {
+          "rank": "属",
+          "name_zh": "翠鸟属",
+          "name_sci": "Alcedo"
+        }
+      ],
+      "global_observations": 69039,
+      "wikipedia_summary": "<b>普通翠鸟</b>（学名：<i>Alcedo atthis</i>），是最典型常见的一种翠鸟。生活于海濱一帶及水道沿岸。广泛分布于欧亚大陆、东南亚、印度尼西亚至新几内亚。其中，台湾可见其踪迹，在中国大陆則分布在海南、东北、华东、华中、华南及西南地区。"
+    },
+    "monthly_global": {
+      "1": 7676,
+      "2": 5065,
+      "3": 3951,
+      "4": 3818,
+      "5": 3441,
+      "6": 3067,
+      "7": 4510,
+      "8": 6869,
+      "9": 7523,
+      "10": 7427,
+      "11": 7414,
+      "12": 7907
+    },
+    "monthly_city": {
+      "1": 6,
+      "2": 4,
+      "3": 4,
+      "4": 3,
+      "5": 3,
+      "6": 5,
+      "7": 4,
+      "8": 2,
+      "9": 5,
+      "10": 11,
+      "11": 11,
+      "12": 8
+    },
+    "yearly_city": {
+      "2016": 0,
+      "2017": 0,
+      "2018": 0,
+      "2019": 3,
+      "2020": 1,
+      "2021": 5,
+      "2022": 5,
+      "2023": 7,
+      "2024": 6,
+      "2025": 12,
+      "2026": 27
+    }
+  }
+}

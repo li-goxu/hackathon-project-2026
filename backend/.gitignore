@@ -3,3 +3,5 @@
 __pycache__/
 data/captures.json
 data/*.tmp
+data/city_cache_*.json
+data/encyc_cache.json
