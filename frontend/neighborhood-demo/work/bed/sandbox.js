@@ -69,7 +69,8 @@ function installPlay(){let hotMusic;
  obj(new T.CylinderGeometry(.249,.172,p.y,40,1,true),m,0,p.y/2,0,bucket)
  C(0x182827,0,.012,0,.174,.02,.174,bucket)
  for(let y of [p.y,.037,p.y-.062])obj(new T.TorusGeometry(.171+.078*y/p.y,.012,8,40),y===p.y?0xe4be75:0x233735,0,y,0,bucket).rotation.x=PI/2
- bind(r,bucket,'纸团投篮',()=>{spawnBall();say('瞄准篓口，按住空格蓄力，松开投出。B 补球',4000)},[p.x,.33,p.z])
+ const binInteraction=bind(r,bucket,'纸团投篮',()=>{spawnBall();say('瞄准篓口，按住空格蓄力，松开投出。B 补球',4000)},[p.x,.33,p.z])
+ binInteraction.always=true
  }
  const balls=[]
  function spawnBall(){
@@ -134,10 +135,10 @@ function installPlay(){let hotMusic;
  bind(0,keysBoard,'木琴接龙',demo,[-.96,.105,2.58])
  hotMusic={demo,music,board:keysBoard}
  })
- const blanketInteraction=bind(0,blanketObjects,'掖好被角',()=>say(clean?'被角已经铺得整整齐齐。今晚可以安心睡个好觉。':'把被角轻轻掖好，屋里看起来舒服多了。'),[0,.72,-.82],3.2)
+ const blanketInteraction=bind(0,blanketObjects,'铺平被子',()=>say(flattenBlanket()?'你把被子抻平了。':'被子已经铺平了。'),[0,.72,-.82],3.2)
  blanketInteraction.always=true
- const paperCupInteraction=bind(0,paperCupGroups,'看看纸罐子',()=>say('纸罐子里还留着一点汤香。陈伯做的晚饭真暖胃。'),[-1.27,.16,-1.48],2.8)
- paperCupInteraction.always=true
+ for(const o of paperScrapGroups){const item=movable(0,o,'纸团',.06,'trash');item.always=true}
+ for(const o of paperCupGroups){const item=movable(0,o,'纸罐',.09,'trash');item.always=true}
  const blinds=find(0,p=>Math.abs(p.x-1.745)<.001)
  let shut=false
  bind(0,blinds,'转动百叶窗',()=>{shut=!shut;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;sun.intensity=5-4.55*(shut?u:1-u)})},[1.74,1.93,-.67],3.1)
@@ -278,11 +279,13 @@ function installPlay(){let hotMusic;
  tween(.38,t=>{item.o.rotation.z=t*PI/2;item.o.position.y=.158-.057*t;item.o.position.x=item.spawn.x+.21*t;item.o.position.z=item.spawn.z+dir*.08*t})
  v.multiplyScalar(.83);say(score[1]===6?'全倒！用了 '+attempts[1]+' 球。按 X 再开一局。':'击倒 '+score[1]+' / 6　·　B 再来一球')
  }}
- }else if(bins[r]&&e.kind==='ball'){
+ }else if(bins[r]&&(e.kind==='ball'||e.kind==='trash')){
  const b=bins[r]
  if(old>=b.y&&p.y<=b.y&&Math.hypot(p.x-b.x,p.z-b.z)<.226){
- score[r]++;say('进了！命中 '+score[r]+' / '+attempts[r]+'　·　B 再投')
- note(659);tone(988,988,.36,.05,.13);e.o.visible=false;return true}
+ score[r]++
+ if(e.kind==='trash')say('扔进垃圾桶了！')
+ else{say('进了！命中 '+score[r]+' / '+attempts[r]+'　·　B 再投');note(659);tone(988,988,.36,.05,.13)}
+ e.o.visible=false;return true}
  }
  const floor=surface(p,r)+k
  if(p.y<=floor&&old>=floor-.013&&v.y<0){if(v.y<-.62&&room===f.r)footstep(Math.min(.68,-v.y*.12));p.y=floor;v.y*=-.36;v.x*=.69;v.z*=.69}
@@ -360,10 +363,11 @@ function installPlay(){let hotMusic;
  const k=e.code
  if(k==='KeyQ'){opened=!opened;menu();return true}
  if(k==='KeyR'){chosen=null;opened=false;menu()}
+ if(held&&k==='Space'){charge=clock||.001;e.preventDefault();return true}
+ if(held&&k==='KeyX'){releaseObject('reset');return true}
  if(!free())return false
  if(k==='KeyB'&&!held){spawnBall();if(held)say(room===1?'瞄准走廊尽头的球瓶　·　X 重摆':'试试投进废纸篓！空格蓄力，松开投出');return true}
  if(k==='KeyX'){if(held)releaseObject('reset');else if(room===1){resetRack();say('球瓶已摆好。B 拿球。')}return true}
- if(held&&k==='Space'){charge=clock||.001;e.preventDefault();return true}
  if(held&&k==='KeyF'&&held.kind==='fruit'){releaseObject('eat');return true}
  if(room===0&&cam.position.distanceTo(hotMusic.board.position)<2.65){
  if(k==='KeyZ'){hotMusic.demo();return true}

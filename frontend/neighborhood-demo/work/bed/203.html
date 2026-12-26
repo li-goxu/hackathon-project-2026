@@ -75942,7 +75942,11 @@ const mat = (color) => new T.MeshStandardMaterial({ color, roughness: .84 });
 const brass = new T.MeshStandardMaterial({ color: 0xc49b66, roughness: .42, metalness: .78 });
 const mess = new T.Group(), neat = new T.Group();
 scene.add(mess, neat);
-const blanketObjects = [], paperCupGroups = [];
+const blanketLayer = new T.Group();
+scene.add(blanketLayer);
+const trashLayer = new T.Group();
+scene.add(trashLayer);
+const blanketObjects = [], paperCupGroups = [], paperScrapGroups = [];
 function obj(g, m, x, y, z, p = scene) {
     let a = new T.Mesh(g, typeof m === 'number' ? mat(m) : m);
     a.position.set(x, y, z);
@@ -76096,11 +76100,11 @@ for (let side of [-1, 1]) {
         seam(pillow, 0xad9273, .004, scene);
 }
 for (let clean of [false, true]) {
-    const parent = clean ? neat : mess;
     const blanketObject = new T.Group();
     blanketObject.name = clean ? 'tidy-blanket' : 'messy-blanket';
     blanketObject.userData.interactive = 'blanket';
-    parent.add(blanketObject);
+    blanketObject.visible = !clean;
+    blanketLayer.add(blanketObject);
     blanketObjects.push(blanketObject);
     const sheet = (u, v) => {
         let x = (u - .5) * 1.59, z = v * 2.11 - 1.88;
@@ -76185,7 +76189,7 @@ for (let i = 0; i < 3; i++) {
     paperCup.name = 'noodle-cup-' + (i + 1);
     paperCup.userData.interactive = 'paper-cup';
     paperCup.position.set(x, 0, z);
-    mess.add(paperCup);
+    trashLayer.add(paperCup);
     paperCupGroups.push(paperCup);
     cyl(printed, 0, .068, 0, .065, .134, .047, paperCup);
     cyl(0x65412b, 0, .136, 0, .061, .002, .061, paperCup);
@@ -76257,7 +76261,13 @@ box(oak, -1.81, .841, -1.02, .048, .14, .43, .012);
 ao(-2, 0, -1, 1, .9);
 for (let i = 0; i < 4; i++) {
     const x = -1.32 + rand() * .31, z = -1.03 + rand() * .24;
-    const a = obj(new T.DodecahedronGeometry(.051, 1), i % 2 ? 0xc9baa3 : 0xeddcc0, x, .038, z, mess);
+    const paperScrap = new T.Group();
+    paperScrap.name = 'paper-scrap-' + (i + 1);
+    paperScrap.userData.interactive = 'paper-scrap';
+    paperScrap.position.set(x, 0, z);
+    trashLayer.add(paperScrap);
+    paperScrapGroups.push(paperScrap);
+    const a = obj(new T.DodecahedronGeometry(.051, 1), i % 2 ? 0xc9baa3 : 0xeddcc0, 0, .038, 0, paperScrap);
     const attr = a.geometry.attributes.position;
     for (let j = 0; j < attr.count; j++) {
         const x = attr.getX(j), y = attr.getY(j), z = attr.getZ(j), scale = .77 + .31 * sin(189 * x + 138 * y + 114 * z);
@@ -76266,7 +76276,7 @@ for (let i = 0; i < 4; i++) {
     a.geometry.computeVertexNormals();
     a.scale.set(1, .78, .88);
     a.rotation.z = i;
-    ao(x, 0, z, .19, .18, .7, mess);
+    ao(0, 0, 0, .19, .18, .7, paperScrap);
 }
 for (let i = 0; i < 4; i++) {
     const a = box(0xe2cdad, .855, 1.46 - i * .002, 2.94, .144, .185, .004, 0);
@@ -76296,7 +76306,27 @@ function reset() { aim(-1.74, 1.64, 1.96, new V(.03, .56, -.69), 48); }
 reset();
 $('#reset').onclick = reset;
 $('#near').onclick = () => aim(-1.05, 1.09, .24, new V(-.1, .64, -.83), 56);
-function tidy() { clean = !clean; neat.visible = clean; mess.visible = !clean; $('#tidy').innerText = clean ? '还原房间' : '整理房间'; dirty = true; }
+let blanketFlat = false;
+function flattenBlanket() {
+    if (blanketFlat)
+        return false;
+    blanketFlat = true;
+    blanketObjects[0].visible = false;
+    blanketObjects[1].visible = true;
+    renderer.shadowMap.needsUpdate = true;
+    dirty = true;
+    return true;
+}
+function tidy() {
+    clean = !clean;
+    neat.visible = clean;
+    mess.visible = !clean;
+    blanketFlat = clean;
+    blanketObjects[0].visible = !clean;
+    blanketObjects[1].visible = clean;
+    $('#tidy').innerText = clean ? '还原房间' : '整理房间';
+    dirty = true;
+}
 neat.visible = false;
 $('#tidy').onclick = tidy;
 function light() {
