@@ -76762,7 +76762,7 @@ function sayLine(text,elder,reply='',speaker=''){
  clearTimeout(timer)
  pendingReply=reply
  $('#speaker').textContent=speaker|| (elder?'陈伯：':'陈默：')
- $('#speaker').style.color=elder?'#ffce78':'#93ddff'
+ $('#speaker').style.color=(elder||speaker==='妈妈：')?'#ffce78':'#93ddff'
  $('#speech').textContent=text
  subtitle.style.opacity=1
  lineUntil=performance.now()+Math.max(1650,500+text.length*190)
@@ -76781,7 +76781,7 @@ function dreamIntro(){
  dreamActive=true;busy=true;keys.clear();cancelDialogue();document.body.classList.add('dreaming');document.body.dataset.stage='dream'
  dreamOverlay=document.createElement('div');dreamOverlay.id='dream';dreamOverlay.innerHTML='<div><small>梦里，妈妈轻声说</small><p>我和你爸不在你身边，<br>要好好照顾自己。</p><em>按 E 醒来</em></div>';document.body.append(dreamOverlay)
  subtitle.style.left='50%';subtitle.style.top='48%'
- sayLine('我和你爸不在你身边，要好好照顾自己。',true,'','妈妈：')
+ sayLine('我和你爸不在你身边，要好好照顾自己。',false,'','妈妈：')
  dreamTimer=setTimeout(()=>{sayLine('……我醒了。',false);if(dreamOverlay)dreamOverlay.querySelector('p').innerHTML='……我醒了。';dreamTimer=setTimeout(wakeDream,1500)},4800)
 }
 function advanceReply(now){
