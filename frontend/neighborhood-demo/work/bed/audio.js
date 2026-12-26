@@ -48,7 +48,7 @@ function cue(which){
   rustle(2300,.14,.26);tone(465,175,.12,.12)
   tone(268,417,.57,.062,.09,'triangle');rustle(640,.57,.18,.12);impact(.71)
  }else if(which===1||which===3){rustle(860,.44,.23,.23);impact(which===1?.36:.72)}
- else if(which===5){rustle(3600,.74,.22,.37);tone(860,210,.085,.09,.4)}
+ else if(which===5){rustle(3600,.48,.22,.08);tone(860,210,.085,.09,.08)}
  else if(which===8){for(let i=0;i<4;i++)rustle(1250,.47,.22,.29*i)}
  else if([7,9,12].includes(which)){tone(970,915,.32,.08,.41);tone(1530,1460,.4,.046,.42)}
 }

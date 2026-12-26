@@ -14,7 +14,7 @@ function dropParcel(){
   const angle=yaw+Math.ceil(i/2)*(i%2?1:-1)*PI/12
   const x=cam.position.x-radius*sin(angle),z=cam.position.z-radius*cos(angle)
   if(blocked(x,z)||room===0&&(Math.hypot(x-1.23,z-.62)<.53||z>2.14&&x<-.15))continue
-  if(room===1&&hallChen.visible&&Math.hypot(x+.47,z+.63)<.6)continue
+  if(room===1&&npc.visible&&Math.hypot(x-npc.position.x,z-npc.position.z)<.6)continue
   dest=new V(x,.005,z);break search
  }
  dest??=new V(cam.position.x,.005,cam.position.z)
@@ -30,7 +30,7 @@ function dropParcel(){
   rooms[room].push(parcel)
   tasks[1][2]=room;tasks[1][4]=[dest.x,.21,dest.z]
   tasks[1][1]=hints[1]='重新抱起纸箱'
-  spoken.add(1);stage=1;busy=false;impact();focusTask(true)
+  spoken.add(1);stage=1;busy=false;impact();focusTask(true);remindParcel()
  }
  requestAnimationFrame(lower)
 }

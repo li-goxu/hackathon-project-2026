@@ -102,10 +102,18 @@ function nextPassage(){
  return passages.find(p=>p.index===room&&p.to===to)
 }
 function travelDoor(p){
- const before=room,begin=performance.now()
- busy=true;keys.clear();drag=false;focusMove=null;stopLine();hideLine();lineUntil=0
- deselect();ret.hidden=true;cue(0)
+ const before=room
+ let begin=performance.now()
+ doorWalk=before===1&&p.to===2&&carryingBox()&&!metInside
+ const waitUntil=begin+1800
+ if(before===2)doorOpen=0
+ busy=true;keys.clear();drag=false;focusMove=null;cancelDialogue()
+ deselect();ret.hidden=true;let sounded=false
  const transition=t=>{
+  if(doorWalk&&Math.hypot(npc.position.x+1.78,npc.position.z+.66)>.31&&t<waitUntil){
+   begin=t;dirty=true;requestAnimationFrame(transition);return
+  }
+  if(!sounded){cue(0);sounded=true}
   const u=Math.min(1,(t-begin)/730)
   p.pivot.rotation.y=p.s*1.29*smooth(u)
   view.style.opacity=String(1-smooth((u-.39)/.61));dirty=true
@@ -114,12 +122,19 @@ function travelDoor(p){
   if(stage===0&&before===0)stage=1
   else if(stage===2&&p.to===2)stage=3
   else if(stage===11&&p.to===0)stage=12
-  go(p.to);stepPos.copy(cam.position)
+  go(p.to)
+  if(doorWalk){
+   metInside=entering=true;doorWalk=false;doorOpen=1
+   npc.position.set(-1.43,.005,2.24);npc.rotation.y=PI
+   passages.find(q=>q.index===2).pivot.rotation.y=1.43
+  }
   if(room===1){
    const side=before===0?1:-1
    aim(-2,1.57,side*.56,new V(stage===1?-1.24:-2,stage===1?.53:1.35,-side*1.18),65)
   }else if(room===0)aim(.03,1.6,2.47,new V(-1.92,1,-.4),64)
+  else if(entering)aim(-.98,1.58,1.17,new V(.05,1,.04),65)
   else aim(-1.48,1.62,1.91,new V(.05,1,.04),65)
+  stepPos.copy(cam.position)
   if(stage===2||stage===3)carry(t)
   if(stage===11||stage===12)placeMeal(t)
   busy=false;focusTask(true);view.style.opacity='1';dirty=true

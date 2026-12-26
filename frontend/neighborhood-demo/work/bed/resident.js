@@ -43,34 +43,41 @@ function makeResident(actor){
    route=[]
    while(i>0&&from[i]!=null){route.unshift(nodes[i]);i=from[i]}
  }
- function update(seconds,player,returning,welcoming,acting,speaking=false){
+ function update(seconds,player,returning,welcoming,acting,speaking=false,goal=null){
    dt=seconds;clock+=dt
    let dx=player.x-p.x,dz=player.z-p.z,dist=Math.hypot(dx,dz)
    contact=speaking||(returning||welcoming)&&dist<(returning?1.74:1.24)+(contact?.25:0)
-   if(returning!==mode){mode=returning;replan=0;rest=0;route=[]}
+   const state=goal?.id??returning
+   if(state!==mode){mode=state;replan=0;rest=0;route=[]}
    if(!acting&&!contact&&clock>=rest){
+    if(goal){
+     if(goal.direct)route=[[goal.x,goal.z]]
+     else if(clock>=replan){plan([goal.x,goal.z]);replan=clock+.55}
+    }
     if(returning&&clock>=replan){plan([player.x,player.z]);replan=clock+.48}
-    if(!returning&&!route.length)plan(points[next])
+    if(!goal&&!returning&&!route.length)plan(points[next])
     while(route.length&&Math.hypot(route[0][0]-p.x,route[0][1]-p.z)<.045)route.shift()
-    if(!returning&&!route.length){rest=clock+stops[next];next=(next+1)%points.length}
+    if(!goal&&!returning&&!route.length){rest=clock+stops[next];next=(next+1)%points.length}
    }
    const moving=!acting&&!contact&&clock>=rest&&route.length
    const tx=moving?route[0][0]-p.x:0,tz=moving?route[0][1]-p.z:0,d=Math.hypot(tx,tz)
    let heading=actor.rotation.y
    if(contact||acting&&returning)heading=Math.atan2(dx,dz)
    else if(moving)heading=Math.atan2(tx,tz)
+   else if(goal)heading=Math.atan2(dx,dz)
    else if(!acting&&rest-clock>.25)heading=p.z<-.75?pi:p.x<-.9?-pi/2:pi/2
    const diff=wrap(heading-actor.rotation.y)
    angleRate=speaking?Math.max(-5,Math.min(5,diff*11)):blend(angleRate,Math.max(-2.45,Math.min(2.45,diff*5)),13)
    actor.rotation.y=wrap(actor.rotation.y+Math.sign(diff)*Math.min(Math.abs(diff),Math.max(0,Math.sign(diff)*angleRate)*dt))
    const approach=returning?Math.max(0,dist-1.58):d
-   let desired=moving?Math.min(returning?.86:.69,Math.sqrt(2.6*Math.min(d,approach)))*smooth01(1-Math.abs(diff)/1.15):0
+   let desired=moving?Math.min(goal?.speed??(returning?.86:.69),Math.sqrt(2.6*Math.min(d,approach)))*smooth01(1-Math.abs(diff)/1.15):0
    pace=speaking?0:blend(pace,desired,desired>pace?5.8:9)
    let travel=0
    if(moving&&d>.001){
     const step=Math.min(pace*dt,d),x=p.x+tx/d*step,z=p.z+tz/d*step
-    if(Math.hypot(x-player.x,z-player.z)>.69&&walkable(x,z)){p.x=x;p.z=z;travel=step}
-    else if(!returning){rest=clock+1.3;next=(next+1)%points.length;route=[]}
+    const gap=Math.hypot(x-player.x,z-player.z)
+    if((gap>(goal?.clearance??.69)||gap>dist)&&(goal?.direct||walkable(x,z))){p.x=x;p.z=z;travel=step}
+    else if(!goal&&!returning){rest=clock+1.3;next=(next+1)%points.length;route=[]}
    }
    // Pose extremes span 40.5 cm. Advance the feet by actual travel, never by frame count.
    stepPhase=(stepPhase+travel*pi/.405)%(2*pi)

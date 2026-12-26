@@ -12,13 +12,14 @@ const npc=new T.Group(),decode=s=>new Float32Array(Uint8Array.from(atob(s),c=>c.
  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map,alphaTest:i===3||i===2?.33:0,side:T.DoubleSide,roughness:.78}))
  if(i===1)mesh.material.color.setHex(0x88776a);if(i===3){mesh.material.emissive.setHex(0x272524)}mesh.castShadow=false;mesh.receiveShadow=true;npc.add(mesh)
 })
-npc.position.set(-.94,.02,-.56);npc.rotation.y=-.22
+npc.rotation.y=-.22
 rooms[2].push(npc)
-const hallChen=npc.clone()
-hallChen.position.set(-.47,.005,-.63)
-hallChen.children.forEach(m=>m.morphTargetInfluences[5]=1)
-rooms[1].push(hallChen)
-let metInside=false,npcSteps=0
+rooms[1].push(npc)
+npc.position.set(-.47,.005,-.63)
+let metInside=false,npcSteps=0,entering=false,doorWalk=false,doorOpen=0
+const entrySpot={id:'entry',x:-1.69,z:1.29,direct:true,speed:.85,clearance:.48}
+const radioSpot={id:'radio',x:-1.73,z:-.27,speed:.82,clearance:.5}
+const nearSpot=(spot,d)=>Math.hypot(npc.position.x-spot.x,npc.position.z-spot.z)<d
 function addRoom(n,fn){scene.clear();fn();rooms[n].push(...scene.children);scene.clear()}
 function print(x,y,z,w,h,lines,color='#402b1d',paper='#f2dfb9'){
  let g=canvas(512);g.fillStyle=paper;g.fillRect(0,0,512,512);g.textAlign='center';g.fillStyle=color
@@ -123,16 +124,16 @@ addRoom(0,()=>{
  let note=print(.015,.046,.317,.251,.188,['趁热吃。','碗明天再还。']);note.rotation.set(-PI/2,0,PI/2);tray.add(note)
 })
 const block0=blocked
-blocked=(x,z)=>block0(x,z)||room===2&&(x< -2.06&&z>-.45&&z<1.53||Math.hypot(x-npc.position.x,z-npc.position.z)<.5)
+blocked=(x,z)=>block0(x,z)||room===2&&(x< -2.06&&z>-.45&&z<1.53||npc.visible&&Math.hypot(x-npc.position.x,z-npc.position.z)<.5)
 const tasks=[
  ['谁在敲门？爸妈说这周也不回来。','去开门',0,[-.34,1.49,1.32],[.15,1.21,2.91]],
- ['陈伯　「小同学，能帮我把这箱东西搬到对门吗？」','抱起纸箱',1,[-2.19,1.42,.49],[-1.22,.28,-.82]],
- ['陈伯，我给您搬进去吧。','敲响 204 的门',1,[-2,1.5,.53],[-2,1.35,-1.2]],
+ ['陈伯　「小默，能帮我把这箱东西搬到对门吗？」','抱起纸箱',1,[-2.19,1.42,.49],[-1.22,.28,-.82]],
+ ['好的陈伯，我给您搬进去吧。','敲响 204 的门',1,[-2,1.5,.53],[-2,1.35,-1.2]],
  ['陈伯　「搁餐桌上就好。辛苦你啦。」','放下纸箱',2,[-1.44,1.5,1.65],[.04,.821,.34]],
  ['陈伯　「老伴以前爱听戏。这台老收音机，最近总没声儿。」','修好收音机',2,[-1.52,1.39,.59],[-2.48,1.07,.31]],
  ['旋钮松了，试试转一下……','调到有声音的地方',2,[-1.78,1.21,.52],[-2.346,.977,.459]],
  ['陈伯　「就是这个台。你吃过晚饭了吗？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
- ['陈伯　「给你下了碗面。明天放学，过来一起吃饭吧。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
+ ['陈伯　「给你留了碗面。明天放学，过来一起吃饭吧。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
  ['屋里还是乱糟糟的。今天，我想好好坐下来吃饭。','收拾房间',0,[-1.36,1.64,.74],[.03,.56,-.69]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
  ['我把明天的闹钟提前了十分钟。还要去还碗呢。','再玩一次',0,[-2.02,1.69,-.75],[-2.62,.93,-.74]]
@@ -156,8 +157,9 @@ function focusTask(preserveRoom=false){
  $('#chapter').textContent=['203　卧室','二楼　走廊','204　陈伯家'][room]+'　/　'+(stage<=3?'搭把手':stage<=7?'老收音机':'一碗热面')
  dirty=true
  hold.style.background='#251e17df'
- if(room===2)metInside=true
- hallChen.visible=!metInside&&(stage===1||stage===2)
+ if(stage>=4)metInside=true
+ npc.visible=room===2?metInside:room===1&&!metInside
+ contactShadow.visible=room===2&&metInside
  dropButton.hidden=!carryingBox()
  document.body.dataset.stage=stage
 }
@@ -197,32 +199,61 @@ function pick(){
 const spoken=new Set(),subtitle=$('#words')
 document.body.append(subtitle)
 style.textContent+='#words{position:fixed;pointer-events:none;transition:opacity .32s;transform:translate(-50%,-50%);max-width:min(86vw,740px);width:max-content;opacity:0;line-height:1.6;padding:4px 12px;border-radius:6px;background:#110e084d}body.clean #words{display:none}footer{min-height:100px}'
-let timer
+let timer,pendingReply=''
+const responses={1:tasks[2][0],3:'没事的陈伯。',6:'还没陈伯。',7:'谢谢陈伯。我走了陈伯。'}
+function lineActive(now){
+ return now<lineUntil||!!voice&&now<voiceEnd
+}
+function sayLine(text,elder,reply=''){
+ clearTimeout(timer)
+ pendingReply=reply
+ $('#speaker').textContent=elder?'陈伯：':'陈默：'
+ $('#speaker').style.color=elder?'#ffce78':'#93ddff'
+ $('#speech').textContent=text
+ subtitle.style.opacity=1
+ lineUntil=performance.now()+Math.max(1650,500+text.length*190)
+ speakLine(text,elder)
+ timer=setTimeout(hideLine,lineUntil-performance.now()+180)
+ dirty=true
+}
+function advanceReply(now){
+ if(pendingReply&&!lineActive(now)){
+  if(pendingReply===tasks[2][0])spoken.add(2)
+  sayLine(pendingReply,false)
+ }
+}
 function hideLine(){
  clearTimeout(timer)
- if(voice&&performance.now()<voiceEnd){timer=setTimeout(hideLine,150);return}
+ if(pendingReply||lineActive(performance.now())){timer=setTimeout(hideLine,120);return}
  subtitle.style.opacity=0
 }
-function showNearby(pickNear){
+function cancelDialogue(){
+ pendingReply='';lineUntil=0;stopLine();hideLine()
+}
+function remindParcel(){
+ if(room===0)return
+ cancelDialogue()
+ const msg=room===2?'小默，帮我把箱子放到餐桌上吧。':'小默，帮我把箱子拿进屋吧。'
+ subtitle.style.left='50%';subtitle.style.top='70%'
+ sayLine(msg,true,room===1?'好的陈伯。':'')
+}
+function showNearby(pickNear,repairStarted=false){
  if(room!==tasks[stage][2])return
  if(busy||paused)return
  const [msg,,,pos,target]=tasks[stage],point=personTarget()
  const horizontal=Math.hypot(cam.position.x-point.x,cam.position.z-point.z)
- if(!pickNear&&horizontal>[1.95,1.9,1.85,2.2,1.6,1.1,2.1,2.1,2.9,1.3,1.5,1.95,1.55][stage])return
+ if(stage===3&&entering&&!pickNear)return
+ if(stage===4&&!repairStarted&&(entering||!nearSpot(radioSpot,.24)))return
+ if(stage!==4&&!pickNear&&horizontal>[1.95,1.9,1.85,2.2,1.6,1.1,2.1,2.1,2.9,1.3,1.5,1.95,1.55][stage])return
  if(!spoken.has(stage)){
  if((stage===6||stage===7)&&!pickNear)return
- if(performance.now()<lineUntil||voice&&performance.now()<voiceEnd)return
- clearTimeout(timer);lineUntil=performance.now()+Math.max(2100,650+msg.length*185)
+ if(pendingReply||lineActive(performance.now()))return
  spoken.add(stage)
  const elder=msg.startsWith('陈伯　')
- $('#speaker').textContent=elder?'陈伯：':'我：'
- $('#speaker').style.color=elder?'#ffce78':'#93ddff'
- $('#speech').textContent=elder?msg.slice(4,-1):msg
- speakLine($('#speech').textContent,elder)
- subtitle.style.opacity=1
- timer=setTimeout(hideLine,Math.max(3400,msg.length*195+650))
+ sayLine(elder?msg.slice(4,-1):msg,elder,responses[stage])
  }
  if(subtitle.style.opacity!=='1')return
+ if($('#speaker').textContent==='陈伯：'&&npc.visible)point.copy(npc.position).y+=1.48
  cam.updateMatrixWorld();point.project(cam)
  const margin=subtitle.offsetWidth/2+10
  subtitle.style.left=T.MathUtils.clamp(innerWidth*(point.z>1?.5:.5+point.x*.5),margin,innerWidth-margin)+'px'
@@ -255,8 +286,13 @@ function start(){
  if(busy||!loaded||(!pick()&&!toys.carrying))return
  audioOn()
  if(toys.interact()||stage===10)return
+ if(stage===3&&!spoken.has(3)&&!pendingReply&&!lineActive(performance.now()))showNearby(true)
+ if(stage===4&&!spoken.has(4)){
+  // Keep walking during the repair animation if the player reached the dial first.
+  cancelDialogue();showNearby(true,true)
+ }
  if(stage===6||stage===7){
-  if(!spoken.has(stage)){stopLine();lineUntil=0;showNearby(true)}
+  if(!spoken.has(stage)){cancelDialogue();showNearby(true)}
   look()
  }
  deselect();ret.hidden=true;act()
@@ -283,15 +319,17 @@ onkeyup=e=>keys.delete(e.code)
 function act(){
  if(stage===10){location.reload();return}
  busy=true;keys.clear();drag=false;dirty=true
- let at=performance.now(),action=stage===4?5:stage;cue(action)
+ let at=performance.now(),action=stage===4?5:stage;if(action!==5)cue(action)
  const mealStart=tray.position.clone(),mealRot=tray.quaternion.clone()
  const perform=motion(action)
+ let lastRadioFrame=at
  if(action===7){scene.add(tray);tray.visible=true;tray.position.set(-.96,1,-.24)}
  function animate(t){
+ if(action===5){at+=Math.max(0,t-lastRadioFrame-84);lastRadioFrame=t}
  let u=Math.min(1,(t-at)/({0:900,1:1150,2:1000,3:1050,5:1600,6:1800,7:1550,8:1400,9:1050,11:900,12:1050}[action]||1200)),a=(1-cos(PI*u))/2,b=sin(PI*u)
  
  
- if(action===5){knob.rotation.x=4*a;knob.position.x=-2.346-.025*b;led.material.color.setHex(0xff9f39);led.material.emissive.setHex(0xff7600)}
+
  if(action===6||action===7)npc.children.forEach(m=>{const w=m.morphTargetInfluences;w.fill(0);w[0]=b;w[5]=1-b})
  if(action===8){mess.scale.y=1-a;if(a>.55&&!clean){tidy();renderer.shadowMap.needsUpdate=true}}
  if(action===9){lid.position.set(-.12*a, .204+.22*b-.176*a,-.425*a);lid.rotation.x=b*.26}
@@ -301,10 +339,13 @@ function act(){
  }else if(action===11){placeMeal(t)}else perform(u)
  dirty=true
  if(u<1)return requestAnimationFrame(animate)
- if((action===6||action===7)&&(t<lineUntil||voice&&t<voiceEnd))return requestAnimationFrame(animate)
+ if([3,6,7].includes(action)&&(pendingReply||lineActive(t)))return requestAnimationFrame(animate)
  hands.visible=false;parcel.userData.foreground=false
  if(action===1)rooms[room]=rooms[room].filter(o=>o!==parcel)
- if(action===3)rooms[2].push(parcel)
+ if(action===3){
+  rooms[2].push(parcel)
+  cancelDialogue()
+ }
  if(action===5){tune()}
  if(action===7)clearInterval(track)
  if(action===12)tray.userData.foreground=false
@@ -326,6 +367,7 @@ function living(now){
  let dt=Math.min(.085,(now-previous)/1000);previous=now
  if(paused){requestAnimationFrame(living);return}
  if(voice&&now>voiceEnd)stopLine()
+ advanceReply(now)
  if(voice&&!spoken.has(stage))dirty=true
  wardrobe.step(dt);toys.frame(dt)
  if(busy||!keys.size)stepPos.copy(cam.position)
@@ -339,15 +381,34 @@ function living(now){
  }
  if(!busy&&!spoken.has(stage)&&lineUntil&&now>lineUntil){lineUntil=0;dirty=true}
  if(!busy&&(stage===11||stage===12)){cam.rotation.set(pitch,yaw,0,'YXZ');placeMeal(now);dirty=true}
- if(room===1&&hallChen.visible){
- hallChen.rotation.y=Math.atan2(cam.position.x-hallChen.position.x,cam.position.z-hallChen.position.z)
- dirty=true
- }
- if(room===2){
+ if(npc.visible&&(room===1||room===2)){
  const oldX=npc.position.x,oldZ=npc.position.z
  const chat=stage===6||stage===7
  const talking=subtitle.style.opacity==="1"||now<lineUntil||!!voice&&now<voiceEnd||chat&&(busy||cam.position.distanceTo(npc.position)<2.8)
- moveResident(dt,cam.position,chat,stage===3,busy,talking)
+ let goal=null
+ if(room===1){
+  const following=carryingBox()||doorWalk
+  goal={id:'hall',direct:true,speed:1.04,clearance:.54,
+    x:doorWalk?-1.78:following?T.MathUtils.clamp(cam.position.x+.85,-3.8,3.8):oldX,
+    z:doorWalk?-.66:following?T.MathUtils.clamp(cam.position.z-.35,-.62,.62):oldZ}
+ }else if(entering)goal=entrySpot
+ else if(stage===4){
+  // Stand on the free side of the cabinet when the player is already at the dial.
+  if(!spoken.has(4)&&Math.hypot(cam.position.x-radioSpot.x,cam.position.z-radioSpot.z)<.55){
+   radioSpot.z=cam.position.z<.41?1.02:-.27
+  }
+  goal=radioSpot
+ }
+ else if(stage<=3)goal={id:'wait',x:oldX,z:oldZ,direct:true}
+ const finishingWalk=stage===4&&busy&&!nearSpot(radioSpot,.18)
+ moveResident(dt,cam.position,chat,false,busy&&!doorWalk&&!entering&&!finishingWalk,
+   talking&&!doorWalk&&!finishingWalk&&!(room===1&&stage===2),goal)
+ if(room===2&&entering&&(nearSpot(entrySpot,.08)||npc.position.z<1.87&&cam.position.distanceTo(npc.position)<1.8))entering=false
+ if(room===2&&doorOpen>0&&npc.position.z<1.92){
+  doorOpen=Math.max(0,doorOpen-dt*1.9)
+  passages.find(p=>p.index===2).pivot.rotation.y=1.43*smooth(doorOpen)
+  if(!doorOpen)impact()
+ }
  npcSteps+=Math.hypot(npc.position.x-oldX,npc.position.z-oldZ)
  if(npcSteps>.405){npcSteps-=.405;footstep(.67/Math.max(1,cam.position.distanceTo(npc.position)*.55))}
  contactShadow.position.set(npc.position.x,.012,npc.position.z)
@@ -367,6 +428,12 @@ for(let k=0;k<raw.length;k+=24){
 const hg=new T.BufferGeometry(),hb=new T.InterleavedBuffer(new Float32Array(verts),8)
 for(const [k,n,o] of [['position',3,0],['normal',3,3],['uv',2,6]])hg.setAttribute(k,new T.InterleavedBufferAttribute(hb,n,o))
 hg.translate(.2378,-.92,-.1652);hg.rotateY(PI);hg.rotateX(.69)
+// Furthest fingertip along the hand's forward axis, in palm coordinates.
+const fingerPad=new V(0,0,Infinity)
+for(let i=0;i<hb.count;i++){
+ const v=new V().fromBufferAttribute(hg.attributes.position,i)
+ if(v.z<fingerPad.z)fingerPad.copy(v)
+}
 const sleeveMat=cloth('#485e64'),rib=cloth('#293e47')
 for(let side of [-1,1]){
  let palm=new T.Group(),hand=new T.Mesh(hg,skin.material.clone());palm.add(hand);hands.add(palm)
@@ -409,6 +476,7 @@ function carry(now){
 }
 const smooth=x=>{x=clamp01(x);return x*x*(3-2*x)}
 function motion(action){
+ let touched=false
  let savedPos=cam.position.clone(),origin=parcel.position.clone(),rot=parcel.quaternion.clone()
  let target=personTarget()
  if(action===0)target.set(.49,1,2.82)
@@ -447,9 +515,28 @@ function motion(action){
  if(action===9)tip.copy(lid.position).add(tray.position).y+=.05
  if(action===2){parcel.position.copy(local(-.08,-.50,-.66));parcel.quaternion.copy(cam.quaternion);arm(0,local(-.363,-.20,-.49),.14,.14)}
  if(action===2)tip.z+=.085*Math.abs(sin(u*PI*6))
- if(action===5)tip.x-=.024*sin(u*PI)
+ if(action===5){
+  // Reach, settle on the dial, turn together, then release.
+  const turn=touched?smooth((u-.43)/.27):0
+  const orientation=new T.Quaternion().setFromAxisAngle(new V(0,1,0),PI/2)
+  orientation.multiply(new T.Quaternion().setFromAxisAngle(new V(0,0,1),-.68+1.5*turn))
+  const contact=knob.position.clone().add(new V(.052,0,0))
+  const wrist=contact.clone().sub(fingerPad.clone().applyQuaternion(orientation))
+  arm(0,null)
+  arm(1,local(.26,-.49,-.22).lerp(wrist,reach))
+  const palm=arms[1].palm
+  palm.quaternion.slerp(orientation,reach)
+  if(!touched&&reach===1&&fingerPad.clone().applyQuaternion(palm.quaternion).add(palm.position).distanceTo(contact)<.002){
+   touched=true;cue(5)
+  }
+  if(touched){
+   knob.rotation.x=1.5*turn
+   if(turn>.5){led.material.color.setHex(0xff9f39);led.material.emissive.setHex(0xff7600)}
+  }
+  return
+ }
  let w=tip.add(new V(.057,-.024,.157).applyQuaternion(cam.quaternion))
- if(action!==2)arm(0,null);arm(1,local(.26,-.49,-.22).lerp(w,reach),action===5?-.68+1.5*lift:-.63,-.08)
+ if(action!==2)arm(0,null);arm(1,local(.26,-.49,-.22).lerp(w,reach),-.63,-.08)
  }
 }
 const ui=document.createElement('div')
