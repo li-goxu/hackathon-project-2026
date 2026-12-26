@@ -139,6 +139,7 @@ function installPlay(){let hotMusic;
  blanketInteraction.always=true
  for(const o of paperScrapGroups){const item=movable(0,o,'纸团',.06,'trash');item.always=true}
  for(const o of paperCupGroups){const item=movable(0,o,'纸罐',.09,'trash');item.always=true}
+ for(const o of sockGroups){const item=movable(0,o,'袜子',.08,'sock');item.always=true}
  const blinds=find(0,p=>Math.abs(p.x-1.745)<.001)
  let shut=false
  bind(0,blinds,'转动百叶窗',()=>{shut=!shut;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;sun.intensity=5-4.55*(shut?u:1-u)})},[1.74,1.93,-.67],3.1)
@@ -252,6 +253,7 @@ function installPlay(){let hotMusic;
  let {p,v}=shot()
  if(mode==='reset'){o.position.copy(e.spawn);o.rotation.set(0,0,0)}
  else if(mode==='eat'){o.visible=false;say('咔嚓！好甜。');tone(180,58,.13,.05)}
+ else if(mode==='wardrobe'){o.visible=false;wardrobe.open=true;say('袜子放进衣柜了。')}
  else if(mode==='give'){o.visible=false;gift=true;lineUntil=performance.now()+3200;speakLine("我牙口不好，咱俩分着吃。",true);say('陈伯：我牙口不好，咱俩分着吃。');tasks[7][0]='陈伯　「谢谢你的水果。面我多放了两个蛋，明天还来啊。」';tasks[10][0]='水果一人一半。明天，我也想给陈伯做顿饭。'}
  else if(mode==='place'){
  p=local(0,0,-.82)
@@ -279,11 +281,11 @@ function installPlay(){let hotMusic;
  tween(.38,t=>{item.o.rotation.z=t*PI/2;item.o.position.y=.158-.057*t;item.o.position.x=item.spawn.x+.21*t;item.o.position.z=item.spawn.z+dir*.08*t})
  v.multiplyScalar(.83);say(score[1]===6?'全倒！用了 '+attempts[1]+' 球。按 X 再开一局。':'击倒 '+score[1]+' / 6　·　B 再来一球')
  }}
- }else if(bins[r]&&(e.kind==='ball'||e.kind==='trash')){
+ }else if(bins[r]&&(e.kind==='ball'||e.kind==='trash'||e.kind==='sock')){
  const b=bins[r]
  if(old>=b.y&&p.y<=b.y&&Math.hypot(p.x-b.x,p.z-b.z)<.226){
  score[r]++
- if(e.kind==='trash')say('扔进垃圾桶了！')
+ if(e.kind==='trash'||e.kind==='sock')say('扔进垃圾桶了！')
  else{say('进了！命中 '+score[r]+' / '+attempts[r]+'　·　B 再投');note(659);tone(988,988,.36,.05,.13)}
  e.o.visible=false;return true}
  }
@@ -318,6 +320,7 @@ function installPlay(){let hotMusic;
  dirty=true
  }
  function interact(){
+ if(current?.wardrobe&&held?.kind==='sock'){releaseObject('wardrobe');return true}
  if(current?.always&&held)releaseObject("reset")
  if(held){
  if(held.kind==='fruit'&&cam.position.distanceTo(npc.position.clone().add(new V(0,1.26,0)))<2.35&&faceNPC)releaseObject('give')
@@ -384,7 +387,7 @@ function installPlay(){let hotMusic;
  wardrobe.open=!wardrobe.open
  tone(173,88,.25,.033)
  },[-2.17,1.21,2.36],2.5)
- closet.highlight=wardrobe.handles;closet.always=true
+ closet.highlight=wardrobe.handles;closet.always=true;closet.wardrobe=true
  panel.querySelector('p').textContent='抱纸箱时 X 原地放下，瞄准后 E 再抱起。金色是主线，薄荷绿是可选互动。Q 选择附近物件，B 拿球，空格蓄力松开投出，E 放下，X 归位。卧室木琴可用 Z 和数字键，厨房水果可按 F 吃掉。'
  return {before,check,selection,interact,frame,control,get item(){return current},get carrying(){return !!held}}
 }

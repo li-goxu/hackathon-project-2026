@@ -75946,7 +75946,7 @@ const blanketLayer = new T.Group();
 scene.add(blanketLayer);
 const trashLayer = new T.Group();
 scene.add(trashLayer);
-const blanketObjects = [], paperCupGroups = [], paperScrapGroups = [];
+const blanketObjects = [], paperCupGroups = [], paperScrapGroups = [], sockGroups = [];
 function obj(g, m, x, y, z, p = scene) {
     let a = new T.Mesh(g, typeof m === 'number' ? mat(m) : m);
     a.position.set(x, y, z);
@@ -76197,9 +76197,15 @@ for (let i = 0; i < 3; i++) {
     ao(0, 0, 0, .23, .24, .82, paperCup);
 }
 for (let i = 0; i < 2; i++) {
-    const sock = (u, v) => new V(-1.29 + .11 * i + .029 * sin(3.6 * v) + .048 * (u - .5) * 2, -.001 + .026 * sin(PI * u) * sin(PI * v) + .002 * sin(18 * v + u * 5), -.52 + i * .21 + .26 * v + .025 * u);
-    fabric(sock, white, 36, 44, mess);
-    ao(-1.25 + .11 * i, 0, -.39 + i * .21, .21, .46, .92, mess);
+    const sockGroup = new T.Group();
+    sockGroup.name = 'sock-' + (i + 1);
+    sockGroup.userData.interactive = 'sock';
+    sockGroup.position.set(-1.29 + .11 * i, 0, -.52 + i * .21);
+    mess.add(sockGroup);
+    sockGroups.push(sockGroup);
+    const sock = (u, v) => new V(.029 * sin(3.6 * v) + .048 * (u - .5) * 2, -.001 + .026 * sin(PI * u) * sin(PI * v) + .002 * sin(18 * v + u * 5), .26 * v + .025 * u);
+    fabric(sock, white, 36, 44, sockGroup);
+    ao(.04, 0, .13, .21, .46, .92, sockGroup);
 }
 // opposite wall, writing desk, radiator
 box(wood, -2.64, .77, -1.08, .63, .074, 1.67, .012);

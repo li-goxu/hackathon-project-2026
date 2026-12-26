@@ -134,7 +134,7 @@ const tasks=[
  ['旋钮松了，试试转一下……','调到有声音的地方',2,[-1.78,1.21,.52],[-2.346,.977,.459]],
  ['陈伯　「就是这个台。你吃过晚饭了吗？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
  ['陈伯　「给你留了碗面。明天放学，过来一起吃饭吧。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
- ['屋里还是乱糟糟的。今天，我想好好坐下来吃饭。','收拾房间',0,[-1.36,1.64,.74],[.03,.56,-.69]],
+ ['','收拾房间',0,[-1.36,1.64,.74],[.03,.56,-.69]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
  ['我把明天的闹钟提前了十分钟。还要去还碗呢。','再玩一次',0,[-2.02,1.69,-.75],[-2.62,.93,-.74]]
 ]
@@ -241,6 +241,7 @@ function showNearby(pickNear,repairStarted=false){
  if(room!==tasks[stage][2])return
  if(busy||paused)return
  const [msg,,,pos,target]=tasks[stage],point=personTarget()
+ if(!msg)return
  const horizontal=Math.hypot(cam.position.x-point.x,cam.position.z-point.z)
  if(stage===3&&entering&&!pickNear)return
  if(stage===4&&!repairStarted&&(entering||!nearSpot(radioSpot,.24)))return
