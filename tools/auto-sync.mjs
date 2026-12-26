@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOG_FILE = path.join(ROOT, '.auto_push.log');
 const STOP_FILE = path.join(ROOT, 'STOP_SYNC');
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB guard for GitHub

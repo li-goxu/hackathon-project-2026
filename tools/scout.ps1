@@ -16,11 +16,11 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $Root
 
-$InboxFile     = Join-Path $Root "IDEAS_SHORT.md"
-$RankingFile   = Join-Path $Root "SHORT_RANKING.md"
+$InboxFile     = Join-Path $Root "docs\ideas\IDEAS_SHORT.md"
+$RankingFile   = Join-Path $Root "docs\ideas\SHORT_RANKING.md"
 $StopFile      = Join-Path $Root "STOP"
 $StopScoutFile = Join-Path $Root "STOP_SCOUT"
 $LastOutFile   = Join-Path $Root ".scout_last_msg.txt"
