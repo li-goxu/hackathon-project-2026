@@ -220,7 +220,8 @@ let dreamActive=false,dreamTimer,dreamOverlay
 function wakeDream(){
  if(!dreamActive)return
  clearTimeout(dreamTimer);dreamActive=false;cancelDialogue();busy=false
- dreamOverlay?.remove();dreamOverlay=null;document.body.classList.remove('dreaming');focusTask(true);dirty=true
+ dreamOverlay?.remove();dreamOverlay=null;document.body.classList.remove('dreaming');focusTask(true)
+ aim(-1.04,.96,.34,new V(.15,1.18,1.55),62);dirty=true
 }
 function dreamIntro(){
  if(dreamActive)return
@@ -228,7 +229,6 @@ function dreamIntro(){
  dreamOverlay=document.createElement('div');dreamOverlay.id='dream';dreamOverlay.innerHTML='<div><small>梦里，妈妈轻声说</small><p>我和你爸不在你身边，<br>要好好照顾自己。</p><em>按 E 醒来</em></div>';document.body.append(dreamOverlay)
  subtitle.style.left='50%';subtitle.style.top='48%'
  sayLine('我和你爸不在你身边，要好好照顾自己。',false,'','妈妈：')
- dreamTimer=setTimeout(()=>{sayLine('……我醒了。',false);if(dreamOverlay)dreamOverlay.querySelector('p').innerHTML='……我醒了。';dreamTimer=setTimeout(wakeDream,1500)},4800)
 }
 function advanceReply(now){
  if(pendingReply&&!lineActive(now)){

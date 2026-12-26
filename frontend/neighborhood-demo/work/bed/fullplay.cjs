@@ -10,7 +10,9 @@ async function checkDream(skip=false){
  await dream.waitFor({state:'visible',timeout:60000})
  assert.match((await dream.innerText()).replace(/\s/g,''),/妈妈.*我和你爸不在你身边，要好好照顾自己。/)
  assert.equal(await p.isVisible('#mission'),false)
- if(skip)await key('e')
+ await sleep(6500)
+ assert.equal(await p.getAttribute('body','data-stage'),'dream')
+ await key('e')
  await p.waitForSelector('body[data-stage="0"] #mission',{timeout:skip?3500:30000})
  assert.equal(await p.isVisible('#dream'),false)
 }
