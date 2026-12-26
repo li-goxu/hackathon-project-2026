@@ -1,0 +1,26 @@
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
+ try{
+ const p=await b.newPage({viewport:{width:1000,height:620}}),errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ const key=k=>p.keyboard.press(k),wait=n=>p.waitForTimeout(n)
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/../../outputs/home.html').href)
+ await p.waitForSelector('#wait',{state:'hidden',timeout:30000})
+ await key('q');await wait(500)
+ console.log(await p.locator('#places button').allTextContents())
+ await p.locator('#places button').filter({hasText:'风扇'}).click()
+ await wait(900);await p.keyboard.down('w');await wait(900);await p.keyboard.up('w')
+ await key('q');await p.locator('#places button').filter({hasText:'风扇'}).click()
+ await wait(750);await key('e');await wait(300)
+ console.log('fan',await p.textContent('#toast'))
+ await key('b');await wait(450)
+ await p.keyboard.down('Space');await wait(850)
+ assert(await p.isVisible('#power'));await p.screenshot({path:'../../outputs/aim-ball.jpg'})
+ await p.keyboard.up('Space');await wait(1100)
+ assert(!await p.isVisible('#power'))
+ await key('q');await wait(300);await p.screenshot({path:'../../outputs/objects.jpg'})
+ assert.deepEqual(errors,[]);console.log('ok')
+ }finally{await b.close()}
+})()
