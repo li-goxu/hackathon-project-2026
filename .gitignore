@@ -18,3 +18,4 @@ build/
 .tmp/
 STOP
 STOP_SCOUT
+STOP_SYNC
