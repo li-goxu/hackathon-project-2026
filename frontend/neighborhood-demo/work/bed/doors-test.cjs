@@ -8,6 +8,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const key=k=>p.keyboard.press(k),sleep=n=>p.waitForTimeout(n)
  await p.waitForSelector('body[data-room="0"]',{timeout:40000})
  await p.waitForSelector('#wait',{state:'hidden'})
+ await key('e');await sleep(300)
  await sleep(600)
  async function aimAt(label){
  await key('q')

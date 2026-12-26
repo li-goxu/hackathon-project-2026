@@ -22,6 +22,7 @@ const {chromium}=require('playwright-core'),fs=require('fs')
  }
  const draw=renderer.render.bind(renderer)`)}))
  await p.goto(file);await p.waitForSelector('#wait',{state:'hidden',timeout:60000})
+ await p.keyboard.press('e');await p.waitForTimeout(300)
  for(const i of [0,4,1]){console.log(await p.evaluate(i=>window.bench(i),i));if(i===4)await p.screenshot({path:'../../outputs/'+(process.argv[2]||'perf')+'.jpg'})}
  }finally{await b.close()}
 })()

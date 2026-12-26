@@ -134,7 +134,7 @@ const tasks=[
  ['旋钮松了，试试转一下……','调到有声音的地方',2,[-1.78,1.21,.52],[-2.346,.977,.459]],
  ['陈伯　「就是这个台。你吃过晚饭了吗？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
  ['陈伯　「给你留了碗面。明天放学，过来一起吃饭吧。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
- ['','收拾房间',0,[-1.36,1.64,.74],[.03,.56,-.69]],
+ ['','',0,[],[]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
  ['我把明天的闹钟提前了十分钟。还要去还碗呢。','再玩一次',0,[-2.02,1.69,-.75],[-2.62,.93,-.74]]
 ]
@@ -142,7 +142,7 @@ tasks.push(['得小心点，别把汤洒了。','打开 203 室',1,[],[-2,1.35,1
 let stage=0,busy=false,sound,track
 $('header div:last-child').hidden=true
 $('footer').innerHTML='<div id="words"><b id="speaker"></b><span id="speech"></span></div><div id="controls">WASD 移动　·　拖动环顾　·　瞄准后按 E　·　R 看向目标　·　M 声音　·　H 隐藏</div><button id="hold" style="border-radius:7px;touch-action:none"></button>'
-const style=document.createElement('style');style.textContent='footer{flex-wrap:wrap;gap:16px}#words{width:100%;text-align:center;font:600 clamp(17px,2.1vw,29px)/1.55 system-ui;color:white;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000}#speech{display:inline}#controls{opacity:.8}@media(max-width:710px){#controls{display:none}footer{justify-content:center}}';document.head.append(style)
+const style=document.createElement('style');style.textContent='footer{flex-wrap:wrap;gap:16px}#words{width:100%;text-align:center;font:600 clamp(17px,2.1vw,29px)/1.55 system-ui;color:white;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000}#speech{display:inline}#controls{opacity:.8}body.dreaming canvas{filter:blur(2px) brightness(.48)}body[data-stage="dream"] #hud,body[data-stage="dream"] #toys,body[data-stage="dream"] footer{display:none!important}#dream{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at center,#271e2be8,#0d0d12f5);backdrop-filter:blur(8px);color:#fff3d2;text-align:center}#dream div{animation:dreamIn 1.2s ease-out both}#dream small{display:block;color:#ffd79c;font-size:17px;letter-spacing:.25em;margin-bottom:24px}#dream p{font:500 clamp(26px,4vw,52px)/1.8 serif;letter-spacing:.08em;margin:0;text-shadow:0 2px 16px #000}#dream em{display:block;margin-top:38px;color:#fff9;font:14px system-ui;font-style:normal}@keyframes dreamIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@media(max-width:710px){#controls{display:none}footer{justify-content:center}}';document.head.append(style)
 $('footer').style.background='linear-gradient(transparent,#160e09ef)'
 $('footer').style.paddingTop='64px'
 const hold=$('#hold')
@@ -170,7 +170,7 @@ const guide=document.createElement('div');guide.id='guide';$('header').append(gu
 style.textContent+='#reticle{position:fixed;pointer-events:none;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:white;box-shadow:0 0 3px 1px #000b}#reticle.ready{background:#ffda83;outline:1px solid #ffe4a8;outline-offset:5px}body.clean #reticle{display:none}#guide{font-size:15px;text-shadow:0 1px 4px #000}#hold{border:1px solid #ffd788;color:#ffdf9d}#hold[hidden]{display:none}'
 const doors=rooms[0].filter(o=>o.isMesh&&Math.abs(o.position.z-2.93)<.001&&Math.abs(o.position.x-.15)<.001||o.isMesh&&Math.abs(o.position.z-2.858)<.001)
 const targets=[doors,[parcel],door204,[tableTop],radioParts,[knob],[npc],[npc],[mess],[tray],[]]
-const hints=['打开卧室门','拿起走廊的纸箱','敲响 204 室的门','把纸箱放到餐桌上','修好旁柜上的收音机','转动收音机的旋钮','和陈伯说话','接过陈伯做的面','整理床铺和地上的杂物','查看书桌上的晚饭','故事结束']
+const hints=['打开卧室门','拿起走廊的纸箱','敲响 204 室的门','把纸箱放到餐桌上','修好旁柜上的收音机','转动收音机的旋钮','和陈伯说话','接过陈伯做的面','','查看书桌上的晚饭','故事结束']
 const reach=[2,2.35,2,2.15,1.5,1.15,2.25,2.25,2.35,1.55]
 targets.push(door203,rooms[0].filter(o=>o.isMesh&&Math.abs(o.position.x+2.64)<.001&&Math.abs(o.position.y-.77)<.001))
 hints.push('端着面回到 203 室','把晚饭放在书桌上')
@@ -204,10 +204,10 @@ const responses={1:tasks[2][0],3:'没事的陈伯。',6:'还没陈伯。',7:'谢
 function lineActive(now){
  return now<lineUntil||!!voice&&now<voiceEnd
 }
-function sayLine(text,elder,reply=''){
+function sayLine(text,elder,reply='',speaker=''){
  clearTimeout(timer)
  pendingReply=reply
- $('#speaker').textContent=elder?'陈伯：':'陈默：'
+ $('#speaker').textContent=speaker|| (elder?'陈伯：':'陈默：')
  $('#speaker').style.color=elder?'#ffce78':'#93ddff'
  $('#speech').textContent=text
  subtitle.style.opacity=1
@@ -215,6 +215,20 @@ function sayLine(text,elder,reply=''){
  speakLine(text,elder)
  timer=setTimeout(hideLine,lineUntil-performance.now()+180)
  dirty=true
+}
+let dreamActive=false,dreamTimer,dreamOverlay
+function wakeDream(){
+ if(!dreamActive)return
+ clearTimeout(dreamTimer);dreamActive=false;cancelDialogue();busy=false
+ dreamOverlay?.remove();dreamOverlay=null;document.body.classList.remove('dreaming');focusTask(true);dirty=true
+}
+function dreamIntro(){
+ if(dreamActive)return
+ dreamActive=true;busy=true;keys.clear();cancelDialogue();document.body.classList.add('dreaming');document.body.dataset.stage='dream'
+ dreamOverlay=document.createElement('div');dreamOverlay.id='dream';dreamOverlay.innerHTML='<div><small>梦里，妈妈轻声说</small><p>我和你爸不在你身边，<br>要好好照顾自己。</p><em>按 E 醒来</em></div>';document.body.append(dreamOverlay)
+ subtitle.style.left='50%';subtitle.style.top='48%'
+ sayLine('我和你爸不在你身边，要好好照顾自己。',true,'','妈妈：')
+ dreamTimer=setTimeout(()=>{sayLine('……我醒了。',false);if(dreamOverlay)dreamOverlay.querySelector('p').innerHTML='……我醒了。';dreamTimer=setTimeout(wakeDream,1500)},4800)
 }
 function advanceReply(now){
  if(pendingReply&&!lineActive(now)){
@@ -308,6 +322,7 @@ onkeydown=e=>{
  if(e.code==='KeyM'){muted=!muted;$('#volume').textContent=muted?'已静音 · M':'已开启 · M';if(muted){stopLine();sound?.suspend()}else audioOn();return}
  audioOn()
  if(e.code==='KeyH')document.body.classList.toggle('clean')
+ if(dreamActive&&e.code==='KeyE'){wakeDream();return}
  if(busy)return
  if(e.code==="KeyX"&&carryingBox()){dropParcel();return}
  if(toys.control(e))return
@@ -350,7 +365,7 @@ function act(){
  if(action===5){tune()}
  if(action===7)clearInterval(track)
  if(action===12)tray.userData.foreground=false
- stage=action===1&&room===2?3:({5:6,7:11,11:12,12:8})[action]??(stage+1)
+ stage=action===1&&room===2?3:({5:6,7:11,11:12,12:9})[action]??(stage+1)
  focusTask(stage===11||action===1)
  
  if(stage===11||stage===12)placeMeal(t)
@@ -652,6 +667,7 @@ requestAnimationFrame(living)
 /* SANDBOX */
 /* PERFORMANCE */
 focusTask()
+dreamIntro()
 const draw=renderer.render.bind(renderer)
 renderer.render=(world,camera)=>{if(world===scene&&camera===cam)updateSelection();return draw(world,camera)}
 }

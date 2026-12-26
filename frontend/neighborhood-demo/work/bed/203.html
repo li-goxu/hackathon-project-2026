@@ -1,6 +1,6 @@
 <!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>留一截春天 · 203 室</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#251f19;color:#fff6de;font:14px/1.55 system-ui;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:22px 3vw;pointer-events:none;text-shadow:0 1px 5px #1118}header{top:0;background:linear-gradient(#140f0b85,transparent)}footer{bottom:0;background:linear-gradient(transparent,#140f0ba6);font-size:13px}button{background:#231c1777;color:inherit;border:1px solid #fff5;border-radius:24px;padding:9px 17px;cursor:pointer;pointer-events:auto;margin-left:7px;font:inherit}button:hover{background:#fff5de;color:#31281c}strong{font:22px Georgia,serif;letter-spacing:3px}small{margin-left:15px;letter-spacing:3px}body.clean header,body.clean footer{display:none}#wait{position:fixed;inset:0;background:#2d241d;display:grid;place-items:center;letter-spacing:.4em} @media(max-width:710px){footer span,small{display:none}button{font-size:12px;padding:7px 10px}}</style>
-<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><button id=light>午后 · 切换晨光</button><button id=tidy>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在打开 203 室</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
+<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><button id=light>午后 · 切换晨光</button><button id=tidy hidden>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在做梦…</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
@@ -75988,7 +75988,7 @@ for (let z of [-1.69, .32, -.68])
     box(trim, 1.818, 1.7, z, .116, 1.76, .06);
 for (let y of [.84, 2.55])
     box(trim, 1.8, y, -.68, .28, .065, 2.22);
-for (let i = 0; i < 19; i++)
+for (let i = 0; i < 24; i++)
     box(0xb7af9d, 1.745, 2.5 - i * .072, -.68, .082, .007, 2.04, .002).rotation.z = -.057 + .014 * sin(i);
 for (let z of [-1.52, -.83, -.2, .19])
     cyl(0x827560, 1.717, 1.85, z, .003, .1 + 1.28);
@@ -76251,6 +76251,19 @@ const paper = new T.CanvasTexture(calendar.canvas);
 paper.colorSpace = T.SRGBColorSpace;
 paper.anisotropy = 8;
 obj(new T.PlaneGeometry(.36, .43), new T.MeshStandardMaterial({ map: paper }), -1.38, 1.39, -1.99).rotation.z = .045;
+const clockCanvas = canvas();
+clockCanvas.fillStyle = '#20252b';
+clockCanvas.fillRect(0, 0, 512, 512);
+clockCanvas.fillStyle = '#f7e6ad';
+clockCanvas.font = 'bold 82px Georgia';
+clockCanvas.textAlign = 'center';
+clockCanvas.fillText('18:00', 256, 286);
+clockCanvas.font = '26px sans-serif';
+clockCanvas.fillText('下午六点', 256, 346);
+const clockTexture = new T.CanvasTexture(clockCanvas.canvas);
+clockTexture.colorSpace = T.SRGBColorSpace;
+obj(new T.PlaneGeometry(.56, .38), new T.MeshStandardMaterial({ map: clockTexture }), -.72, 1.55, -1.985);
+obj(new T.TorusGeometry(.29, .018, 8, 48), brass, -.72, 1.55, -1.975);
 box(wood, -1.38, 1.613, -1.98, .386, .018, .027);
 for (let j = 0; j < 3; j++) {
     const z = 1.26 + j * .16;

@@ -12,6 +12,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const run=code=>p.evaluate(c=>window.probe(c),code),key=k=>p.keyboard.press(k),sleep=n=>p.waitForTimeout(n)
  await p.waitForSelector('body[data-room="0"]',{timeout:40000})
  await p.waitForSelector('#wait',{state:'hidden'})
+ await key('e');await sleep(300)
 
  const result=await run("(()=>{go(2);stage=4;focusTask(true);aim(-1.4,1.5,.45,knob.position,65);const step=motion(5);return [.2,.38,.42,.56,.70,.9,1].map(t=>{step(t);const p=arms[1].palm;return [t,knob.rotation.x,fingerPad.clone().applyQuaternion(p.quaternion).add(p.position).distanceTo(knob.position.clone().add(new V(.052,0,0)))]})})()")
  console.log(result)

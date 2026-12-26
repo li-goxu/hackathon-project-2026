@@ -141,7 +141,9 @@ function installPlay(){let hotMusic;
  for(const o of paperCupGroups){const item=movable(0,o,'纸罐',.09,'trash');item.always=true}
  for(const o of sockGroups){const item=movable(0,o,'袜子',.08,'sock');item.always=true}
  const blinds=find(0,p=>Math.abs(p.x-1.745)<.001)
- let shut=false
+ let shut=true
+ blinds.forEach(o=>o.rotation.z=-1.48)
+ sun.intensity=.45
  bind(0,blinds,'转动百叶窗',()=>{shut=!shut;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;sun.intensity=5-4.55*(shut?u:1-u)})},[1.74,1.93,-.67],3.1)
  const cal=find(0,p=>Math.abs(p.x+1.38)<.002&&p.z<-1.96)
  bind(0,cal,'翻看日历',()=>say('4 月 10 日　·　给爸妈打电话。下面又补了一行：别忘了自己吃饭。',4500),[-1.38,1.39,-1.99],3)

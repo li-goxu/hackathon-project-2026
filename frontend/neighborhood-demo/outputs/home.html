@@ -1,6 +1,6 @@
 <!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>留一截春天 · 203 室</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#251f19;color:#fff6de;font:14px/1.55 system-ui;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:22px 3vw;pointer-events:none;text-shadow:0 1px 5px #1118}header{top:0;background:linear-gradient(#140f0b85,transparent)}footer{bottom:0;background:linear-gradient(transparent,#140f0ba6);font-size:13px}button{background:#231c1777;color:inherit;border:1px solid #fff5;border-radius:24px;padding:9px 17px;cursor:pointer;pointer-events:auto;margin-left:7px;font:inherit}button:hover{background:#fff5de;color:#31281c}strong{font:22px Georgia,serif;letter-spacing:3px}small{margin-left:15px;letter-spacing:3px}body.clean header,body.clean footer{display:none}#wait{position:fixed;inset:0;background:#2d241d;display:grid;place-items:center;letter-spacing:.4em} @media(max-width:710px){footer span,small{display:none}button{font-size:12px;padding:7px 10px}}</style>
-<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><button id=light>午后 · 切换晨光</button><button id=tidy>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在打开 203 室</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
+<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><button id=light>午后 · 切换晨光</button><button id=tidy hidden>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在做梦…</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
@@ -75988,7 +75988,7 @@ for (let z of [-1.69, .32, -.68])
     box(trim, 1.818, 1.7, z, .116, 1.76, .06);
 for (let y of [.84, 2.55])
     box(trim, 1.8, y, -.68, .28, .065, 2.22);
-for (let i = 0; i < 19; i++)
+for (let i = 0; i < 24; i++)
     box(0xb7af9d, 1.745, 2.5 - i * .072, -.68, .082, .007, 2.04, .002).rotation.z = -.057 + .014 * sin(i);
 for (let z of [-1.52, -.83, -.2, .19])
     cyl(0x827560, 1.717, 1.85, z, .003, .1 + 1.28);
@@ -76251,6 +76251,19 @@ const paper = new T.CanvasTexture(calendar.canvas);
 paper.colorSpace = T.SRGBColorSpace;
 paper.anisotropy = 8;
 obj(new T.PlaneGeometry(.36, .43), new T.MeshStandardMaterial({ map: paper }), -1.38, 1.39, -1.99).rotation.z = .045;
+const clockCanvas = canvas();
+clockCanvas.fillStyle = '#20252b';
+clockCanvas.fillRect(0, 0, 512, 512);
+clockCanvas.fillStyle = '#f7e6ad';
+clockCanvas.font = 'bold 82px Georgia';
+clockCanvas.textAlign = 'center';
+clockCanvas.fillText('18:00', 256, 286);
+clockCanvas.font = '26px sans-serif';
+clockCanvas.fillText('下午六点', 256, 346);
+const clockTexture = new T.CanvasTexture(clockCanvas.canvas);
+clockTexture.colorSpace = T.SRGBColorSpace;
+obj(new T.PlaneGeometry(.56, .38), new T.MeshStandardMaterial({ map: clockTexture }), -.72, 1.55, -1.985);
+obj(new T.TorusGeometry(.29, .018, 8, 48), brass, -.72, 1.55, -1.975);
 box(wood, -1.38, 1.613, -1.98, .386, .018, .027);
 for (let j = 0; j < 3; j++) {
     const z = 1.26 + j * .16;
@@ -76639,7 +76652,7 @@ const tasks=[
  ['旋钮松了，试试转一下……','调到有声音的地方',2,[-1.78,1.21,.52],[-2.346,.977,.459]],
  ['陈伯　「就是这个台。你吃过晚饭了吗？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
  ['陈伯　「给你留了碗面。明天放学，过来一起吃饭吧。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
- ['','收拾房间',0,[-1.36,1.64,.74],[.03,.56,-.69]],
+ ['','',0,[],[]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
  ['我把明天的闹钟提前了十分钟。还要去还碗呢。','再玩一次',0,[-2.02,1.69,-.75],[-2.62,.93,-.74]]
 ]
@@ -76647,7 +76660,7 @@ tasks.push(['得小心点，别把汤洒了。','打开 203 室',1,[],[-2,1.35,1
 let stage=0,busy=false,sound,track
 $('header div:last-child').hidden=true
 $('footer').innerHTML='<div id="words"><b id="speaker"></b><span id="speech"></span></div><div id="controls">WASD 移动　·　拖动环顾　·　瞄准后按 E　·　R 看向目标　·　M 声音　·　H 隐藏</div><button id="hold" style="border-radius:7px;touch-action:none"></button>'
-const style=document.createElement('style');style.textContent='footer{flex-wrap:wrap;gap:16px}#words{width:100%;text-align:center;font:600 clamp(17px,2.1vw,29px)/1.55 system-ui;color:white;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000}#speech{display:inline}#controls{opacity:.8}@media(max-width:710px){#controls{display:none}footer{justify-content:center}}';document.head.append(style)
+const style=document.createElement('style');style.textContent='footer{flex-wrap:wrap;gap:16px}#words{width:100%;text-align:center;font:600 clamp(17px,2.1vw,29px)/1.55 system-ui;color:white;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000}#speech{display:inline}#controls{opacity:.8}body.dreaming canvas{filter:blur(2px) brightness(.48)}body[data-stage="dream"] #hud,body[data-stage="dream"] #toys,body[data-stage="dream"] footer{display:none!important}#dream{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at center,#271e2be8,#0d0d12f5);backdrop-filter:blur(8px);color:#fff3d2;text-align:center}#dream div{animation:dreamIn 1.2s ease-out both}#dream small{display:block;color:#ffd79c;font-size:17px;letter-spacing:.25em;margin-bottom:24px}#dream p{font:500 clamp(26px,4vw,52px)/1.8 serif;letter-spacing:.08em;margin:0;text-shadow:0 2px 16px #000}#dream em{display:block;margin-top:38px;color:#fff9;font:14px system-ui;font-style:normal}@keyframes dreamIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@media(max-width:710px){#controls{display:none}footer{justify-content:center}}';document.head.append(style)
 $('footer').style.background='linear-gradient(transparent,#160e09ef)'
 $('footer').style.paddingTop='64px'
 const hold=$('#hold')
@@ -76711,7 +76724,7 @@ const guide=document.createElement('div');guide.id='guide';$('header').append(gu
 style.textContent+='#reticle{position:fixed;pointer-events:none;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:white;box-shadow:0 0 3px 1px #000b}#reticle.ready{background:#ffda83;outline:1px solid #ffe4a8;outline-offset:5px}body.clean #reticle{display:none}#guide{font-size:15px;text-shadow:0 1px 4px #000}#hold{border:1px solid #ffd788;color:#ffdf9d}#hold[hidden]{display:none}'
 const doors=rooms[0].filter(o=>o.isMesh&&Math.abs(o.position.z-2.93)<.001&&Math.abs(o.position.x-.15)<.001||o.isMesh&&Math.abs(o.position.z-2.858)<.001)
 const targets=[doors,[parcel],door204,[tableTop],radioParts,[knob],[npc],[npc],[mess],[tray],[]]
-const hints=['打开卧室门','拿起走廊的纸箱','敲响 204 室的门','把纸箱放到餐桌上','修好旁柜上的收音机','转动收音机的旋钮','和陈伯说话','接过陈伯做的面','整理床铺和地上的杂物','查看书桌上的晚饭','故事结束']
+const hints=['打开卧室门','拿起走廊的纸箱','敲响 204 室的门','把纸箱放到餐桌上','修好旁柜上的收音机','转动收音机的旋钮','和陈伯说话','接过陈伯做的面','','查看书桌上的晚饭','故事结束']
 const reach=[2,2.35,2,2.15,1.5,1.15,2.25,2.25,2.35,1.55]
 targets.push(door203,rooms[0].filter(o=>o.isMesh&&Math.abs(o.position.x+2.64)<.001&&Math.abs(o.position.y-.77)<.001))
 hints.push('端着面回到 203 室','把晚饭放在书桌上')
@@ -76745,10 +76758,10 @@ const responses={1:tasks[2][0],3:'没事的陈伯。',6:'还没陈伯。',7:'谢
 function lineActive(now){
  return now<lineUntil||!!voice&&now<voiceEnd
 }
-function sayLine(text,elder,reply=''){
+function sayLine(text,elder,reply='',speaker=''){
  clearTimeout(timer)
  pendingReply=reply
- $('#speaker').textContent=elder?'陈伯：':'陈默：'
+ $('#speaker').textContent=speaker|| (elder?'陈伯：':'陈默：')
  $('#speaker').style.color=elder?'#ffce78':'#93ddff'
  $('#speech').textContent=text
  subtitle.style.opacity=1
@@ -76756,6 +76769,20 @@ function sayLine(text,elder,reply=''){
  speakLine(text,elder)
  timer=setTimeout(hideLine,lineUntil-performance.now()+180)
  dirty=true
+}
+let dreamActive=false,dreamTimer,dreamOverlay
+function wakeDream(){
+ if(!dreamActive)return
+ clearTimeout(dreamTimer);dreamActive=false;cancelDialogue();busy=false
+ dreamOverlay?.remove();dreamOverlay=null;document.body.classList.remove('dreaming');focusTask(true);dirty=true
+}
+function dreamIntro(){
+ if(dreamActive)return
+ dreamActive=true;busy=true;keys.clear();cancelDialogue();document.body.classList.add('dreaming');document.body.dataset.stage='dream'
+ dreamOverlay=document.createElement('div');dreamOverlay.id='dream';dreamOverlay.innerHTML='<div><small>梦里，妈妈轻声说</small><p>我和你爸不在你身边，<br>要好好照顾自己。</p><em>按 E 醒来</em></div>';document.body.append(dreamOverlay)
+ subtitle.style.left='50%';subtitle.style.top='48%'
+ sayLine('我和你爸不在你身边，要好好照顾自己。',true,'','妈妈：')
+ dreamTimer=setTimeout(()=>{sayLine('……我醒了。',false);if(dreamOverlay)dreamOverlay.querySelector('p').innerHTML='……我醒了。';dreamTimer=setTimeout(wakeDream,1500)},4800)
 }
 function advanceReply(now){
  if(pendingReply&&!lineActive(now)){
@@ -76849,6 +76876,7 @@ onkeydown=e=>{
  if(e.code==='KeyM'){muted=!muted;$('#volume').textContent=muted?'已静音 · M':'已开启 · M';if(muted){stopLine();sound?.suspend()}else audioOn();return}
  audioOn()
  if(e.code==='KeyH')document.body.classList.toggle('clean')
+ if(dreamActive&&e.code==='KeyE'){wakeDream();return}
  if(busy)return
  if(e.code==="KeyX"&&carryingBox()){dropParcel();return}
  if(toys.control(e))return
@@ -76891,7 +76919,7 @@ function act(){
  if(action===5){tune()}
  if(action===7)clearInterval(track)
  if(action===12)tray.userData.foreground=false
- stage=action===1&&room===2?3:({5:6,7:11,11:12,12:8})[action]??(stage+1)
+ stage=action===1&&room===2?3:({5:6,7:11,11:12,12:9})[action]??(stage+1)
  focusTask(stage===11||action===1)
  
  if(stage===11||stage===12)placeMeal(t)
@@ -77688,7 +77716,9 @@ function installPlay(){let hotMusic;
  for(const o of paperCupGroups){const item=movable(0,o,'纸罐',.09,'trash');item.always=true}
  for(const o of sockGroups){const item=movable(0,o,'袜子',.08,'sock');item.always=true}
  const blinds=find(0,p=>Math.abs(p.x-1.745)<.001)
- let shut=false
+ let shut=true
+ blinds.forEach(o=>o.rotation.z=-1.48)
+ sun.intensity=.45
  bind(0,blinds,'转动百叶窗',()=>{shut=!shut;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;sun.intensity=5-4.55*(shut?u:1-u)})},[1.74,1.93,-.67],3.1)
  const cal=find(0,p=>Math.abs(p.x+1.38)<.002&&p.z<-1.96)
  bind(0,cal,'翻看日历',()=>say('4 月 10 日　·　给爸妈打电话。下面又补了一行：别忘了自己吃饭。',4500),[-1.38,1.39,-1.99],3)
@@ -77987,6 +78017,7 @@ profiles.forEach((option,i)=>{
 setProfile(quality)
 
 focusTask()
+dreamIntro()
 const draw=renderer.render.bind(renderer)
 renderer.render=(world,camera)=>{if(world===scene&&camera===cam)updateSelection();return draw(world,camera)}
 }

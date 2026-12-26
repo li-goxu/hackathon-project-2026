@@ -50,7 +50,7 @@ for(let s of [-2.99,1.85])box(trim,s,.071,.42,.058,.15,5.04)
 for(let z of [-1.978,2.96])box(trim,-.56,.071,z,5,.15,.051)
 for(let z of [-1.69,.32,-.68])box(trim,1.818,1.7,z,.116,1.76,.06)
 for(let y of [.84,2.55])box(trim,1.8,y,-.68,.28,.065,2.22)
-for(let i=0;i<19;i++)box(0xb7af9d,1.745,2.5-i*.072,-.68,.082,.007,2.04,.002).rotation.z=-.057+.014*sin(i)
+for(let i=0;i<24;i++)box(0xb7af9d,1.745,2.5-i*.072,-.68,.082,.007,2.04,.002).rotation.z=-.057+.014*sin(i)
 for(let z of [-1.52,-.83,-.2,.19])cyl(0x827560,1.717,1.85,z,.003,.1+1.28)
 line(0xc1b69c,[new V(1.7,2.5,.25),new V(1.69,1.08,.23),new V(1.69,1.1,.28),new V(1.7,2.5,.29)],.003)
 const sun=new T.DirectionalLight(0xffdda1,5);scene.add(sun,sun.target)
@@ -188,6 +188,13 @@ calendar.strokeStyle='#933717';calendar.lineWidth=4;calendar.beginPath();calenda
 const paper=new T.CanvasTexture(calendar.canvas);paper.colorSpace=T.SRGBColorSpace;paper.anisotropy=8
 obj(new T.PlaneGeometry(.36,.43),new T.MeshStandardMaterial({map:paper}),-1.38,1.39,-1.99).rotation.z=.045
 box(wood,-1.38,1.613,-1.98,.386,.018,.027)
+const clockCanvas=canvas()
+clockCanvas.fillStyle='#20252b';clockCanvas.fillRect(0,0,512,512)
+clockCanvas.fillStyle='#f7e6ad';clockCanvas.font='bold 82px Georgia';clockCanvas.textAlign='center';clockCanvas.fillText('18:00',256,286)
+clockCanvas.font='26px sans-serif';clockCanvas.fillText('下午六点',256,346)
+const clockTexture=new T.CanvasTexture(clockCanvas.canvas);clockTexture.colorSpace=T.SRGBColorSpace
+obj(new T.PlaneGeometry(.56,.38),new T.MeshStandardMaterial({map:clockTexture}),-.72,1.55,-1.985)
+obj(new T.TorusGeometry(.29,.018,8,48),brass,-.72,1.55,-1.975)
 for(let j=0;j<3;j++){
  const z=1.26+j*.16
  box(wood,1.82,1.6,z,.09,.086,.16)
