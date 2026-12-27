@@ -31,16 +31,18 @@ stages.push(stage)
 assert.notEqual(stage,'8','cleaning must stay optional')
 console.log(stage,await p.textContent('#guide'))
 await p.screenshot({path:'../../outputs/play'+stage+'.jpg'})
-if(stage==='10'){await key('n');await checkDream(true);if(errors.length)throw Error(errors.join(';'));console.log('restart ok');break}
+if(stage==='10'){await p.keyboard.down('s');await sleep(520);await p.keyboard.up('s');await key('q');await p.waitForSelector('#places button');await key('q');await key('Shift+n');await checkDream(true);if(errors.length)throw Error(errors.join(';'));console.log('restart ok');break}
 for(let j=0;j<11;j++){
 await key('r');await sleep(580)
-if(await p.isVisible('#hold'))break
+if(await p.isVisible('#hold')&&(['6','7'].includes(stage)||!(await p.textContent('#hold')).includes('陈伯 · 互动')))break
 await p.keyboard.down('w');await sleep(380);await p.keyboard.up('w')
 }
 await sleep(230)
 await p.screenshot({path:'../../outputs/use'+stage+'.jpg'})
 if(!await p.isVisible('#hold'))throw Error('stuck '+stage)
 const prior=await p.getAttribute('body','data-room');await key('e')
+if(stage==='4'){await p.waitForSelector('#radioLabel');for(let k=0;k<18;k++)await key('ArrowRight')}
+if(stage==='6'||stage==='7'){await p.waitForSelector('#neighbour nav');await key('e')}
 await p.waitForFunction(([s,r])=>document.body.dataset.stage!==s||document.body.dataset.room!==r,[stage,prior],{timeout:18000})
 }
 assert.deepEqual(stages.slice(-3),['12','9','10'])

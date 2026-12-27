@@ -1,5 +1,5 @@
 const npc=new T.Group(),decode=s=>new Float32Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer)
-;PERSON.forEach(({base,pose,tex,stride},i)=>{
+function dressResident(npc,parts){parts.forEach(({base,pose,tex,stride},i)=>{
  const g=new T.BufferGeometry(),buf=new T.InterleavedBuffer(decode(base),8)
  for(const [k,n,o] of [['position',3,0],['normal',3,3],['uv',2,6]])g.setAttribute(k,new T.InterleavedBufferAttribute(buf,n,o))
  g.morphAttributes.position=[new T.BufferAttribute(decode(pose),3)]
@@ -8,10 +8,40 @@ const npc=new T.Group(),decode=s=>new Float32Array(Uint8Array.from(atob(s),c=>c.
  const values=Float32Array.from(delta,(n,k)=>buf.array[Math.floor(k/3)*8+k%3]+n*.0001)
  g.morphAttributes.position.push(new T.BufferAttribute(values,3))
  }
+ // Build an additional seated pose from the neutral mesh, relying on the same topology.
+ const sit=g.morphAttributes.position[5].array.slice()
+ for(let j=0;j<sit.length;j+=3){
+  const y=sit[j+1],z=sit[j+2],leg=Math.min(1,Math.max(0,(.91-y)/.46))
+  if(y<.96){
+   const knee=Math.max(0,1-Math.abs(leg-.5)*2)
+   sit[j+1]=y-.425*(1-leg)-z*knee
+   sit[j+2]=z*(1-knee)+leg*.395
+  }else sit[j+1]-=.425
+ }
+ g.morphAttributes.position.push(new T.BufferAttribute(sit,3))
  const map=loader.load('data:image/png;base64,'+tex);map.colorSpace=T.SRGBColorSpace
  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map,alphaTest:i===3||i===2?.33:0,side:T.DoubleSide,roughness:.78}))
- if(i===1)mesh.material.color.setHex(0x88776a);if(i===3){mesh.material.emissive.setHex(0x272524)}mesh.castShadow=false;mesh.receiveShadow=true;npc.add(mesh)
+ if(i===1){mesh.material.color.setHex(0xb0a397);mesh.material.roughness=.24}
+ if([0,3,4].includes(i)){
+  const p=g.attributes.position,colors=[]
+  for(let k=0;k<p.count;k++){
+   const x=Math.abs(p.getX(k)),y=p.getY(k),z=p.getZ(k)
+   const patch=(a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((y-b)/h)**2))*T.MathUtils.clamp((z-.055)*18,0,1)
+   if(i===0){
+    const warm=patch(.043,1.47,.026,.022),shade=patch(.031,1.493,.023,.009),lip=patch(.006,1.435,.019,.006)
+    colors.push(1-.12*shade,1-.115*warm-.19*shade-.23*lip,1-.09*warm-.15*shade-.15*lip)
+   }else{
+    const v=i===3?.86+.58*T.MathUtils.clamp((x-.045)*31,0,1)+.08*Math.sin(x*720):.95+.045*Math.sin(112*y+6*Math.sin(22*z))
+    colors.push(v,v,v)
+   }
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));mesh.material.vertexColors=true
+  mesh.material.roughness=i===4?.91:i===3?.68:.61
+ }
+ mesh.castShadow=false;mesh.receiveShadow=true;npc.add(mesh)
 })
+}
+dressResident(npc,PERSON)
 npc.rotation.y=-.22
 rooms[2].push(npc)
 rooms[1].push(npc)
@@ -136,7 +166,7 @@ const tasks=[
  ['陈伯　「给你留了碗面。明天放学，过来一起吃饭吧。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
  ['','',0,[],[]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
- ['我把明天的闹钟提前了十分钟。还要去还碗呢。','再玩一次',0,[-2.02,1.69,-.75],[-2.62,.93,-.74]]
+ ['我把明天的闹钟提前了十分钟。还要去还碗呢。','自由探索',0,[],[-2.62,.93,-.74]]
 ]
 tasks.push(['得小心点，别把汤洒了。','打开 203 室',1,[],[-2,1.35,1.15]],['好久没闻到这么香的饭了。','放下晚饭',0,[],[-2.62,.81,-.855]])
 let stage=0,busy=false,sound,track
@@ -151,17 +181,20 @@ function focusTask(preserveRoom=false){
  deselect();guide.textContent=hints[stage]
  const [msg,verb,r,pos,target]=tasks[stage]
  if(!preserveRoom&&(room!==r||!scene.children.length))go(r)
- if(stage===10&&!preserveRoom)aim(...pos,new V(...target),46)
+ // A prior interaction may have left the camera inside a desk edge.
+ if(stage===10&&room===0&&blocked(cam.position.x,cam.position.z)){
+  cam.position.set(-1.43,1.56,-.84);stepPos.copy(cam.position)
+ }
  hold.innerHTML='<kbd>E</kbd>'+verb
- $('#goal').textContent=nextPassage()?.label||hints[stage];document.body.dataset.room=room
- $('#chapter').textContent=['203　卧室','二楼　走廊','204　陈伯家'][room]+'　/　'+(stage<=3?'搭把手':stage<=7?'老收音机':'一碗热面')
+ $('#goal').textContent=room>=3?outdoorMessages[room]:nextPassage()?.label||hints[stage];document.body.dataset.room=room
+ $('#chapter').textContent=room>=3?locationNames[room]:locationNames[room]+'　/　'+(stage<=3?'搭把手':stage<=7?'老收音机':'一碗热面')
  dirty=true
  hold.style.background='#251e17df'
  if(stage>=4)metInside=true
  npc.visible=room===2?metInside:room===1&&!metInside
  contactShadow.visible=room===2&&metInside
  dropButton.hidden=!carryingBox()
- document.body.dataset.stage=stage
+ document.body.dataset.stage=stage;syncResident();$('#mission').hidden=stage===10
 }
 /* PARCEL */
 const ret=document.createElement('div')
@@ -170,7 +203,7 @@ const guide=document.createElement('div');guide.id='guide';$('header').append(gu
 style.textContent+='#reticle{position:fixed;pointer-events:none;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:white;box-shadow:0 0 3px 1px #000b}#reticle.ready{background:#ffda83;outline:1px solid #ffe4a8;outline-offset:5px}body.clean #reticle{display:none}#guide{font-size:15px;text-shadow:0 1px 4px #000}#hold{border:1px solid #ffd788;color:#ffdf9d}#hold[hidden]{display:none}'
 const doors=rooms[0].filter(o=>o.isMesh&&Math.abs(o.position.z-2.93)<.001&&Math.abs(o.position.x-.15)<.001||o.isMesh&&Math.abs(o.position.z-2.858)<.001)
 const targets=[doors,[parcel],door204,[tableTop],radioParts,[knob],[npc],[npc],[mess],[tray],[]]
-const hints=['打开卧室门','拿起走廊的纸箱','敲响 204 室的门','把纸箱放到餐桌上','修好旁柜上的收音机','转动收音机的旋钮','和陈伯说话','接过陈伯做的面','','查看书桌上的晚饭','故事结束']
+const hints=['打开卧室门','拿起走廊的纸箱','敲响 204 室的门','把纸箱放到餐桌上','修好旁柜上的收音机','转动收音机的旋钮','和陈伯说话','接过陈伯做的面','','查看书桌上的晚饭','自由探索　·　Q 附近可玩']
 const reach=[2,2.35,2,2.15,1.5,1.15,2.25,2.25,2.35,1.55]
 targets.push(door203,rooms[0].filter(o=>o.isMesh&&Math.abs(o.position.x+2.64)<.001&&Math.abs(o.position.y-.77)<.001))
 hints.push('端着面回到 203 室','把晚饭放在书桌上')
@@ -185,7 +218,7 @@ function pick(){
  toys.before()
  if(busy||!loaded)return false
  cam.rotation.set(pitch,yaw,0,'YXZ');cam.updateMatrixWorld();scene.updateMatrixWorld(true)
- ray.setFromCamera(center,cam);ray.far=Math.max(3.2,reach[stage])
+ ray.setFromCamera(center,cam);ray.far=Math.max(3.2,reach[stage]??3.2)
  const hits=ray.intersectObjects(scene.children,true)
  for(let {object:o,distance} of hits){
  if(!o.isMesh||o.material?.depthWrite===false)continue
@@ -199,19 +232,21 @@ function pick(){
 const spoken=new Set(),subtitle=$('#words')
 document.body.append(subtitle)
 style.textContent+='#words{position:fixed;pointer-events:none;transition:opacity .32s;transform:translate(-50%,-50%);max-width:min(86vw,740px);width:max-content;opacity:0;line-height:1.6;padding:4px 12px;border-radius:6px;background:#110e084d}body.clean #words{display:none}footer{min-height:100px}'
+let speechStart=0,speechDuration=1
 let timer,pendingReply=''
 const responses={1:tasks[2][0],3:'没事的陈伯。',6:'还没陈伯。',7:'谢谢陈伯。我走了陈伯。'}
 function lineActive(now){
  return now<lineUntil||!!voice&&now<voiceEnd
 }
 function sayLine(text,elder,reply='',speaker=''){
+ subtitle.classList.remove('reaction')
  clearTimeout(timer)
  pendingReply=reply
  $('#speaker').textContent=speaker|| (elder?'陈伯：':'陈默：')
  $('#speaker').style.color=(elder||speaker==='妈妈：')?'#ffce78':'#93ddff'
  $('#speech').textContent=text
  subtitle.style.opacity=1
- lineUntil=performance.now()+Math.max(1650,500+text.length*190)
+ speechStart=performance.now();speechDuration=Math.max(1650,500+text.length*190);lineUntil=speechStart+speechDuration
  speakLine(text,elder)
  timer=setTimeout(hideLine,lineUntil-performance.now()+180)
  dirty=true
@@ -245,7 +280,7 @@ function cancelDialogue(){
  pendingReply='';lineUntil=0;stopLine();hideLine()
 }
 function remindParcel(){
- if(room===0)return
+ if(room===0||!parcelLine())return
  cancelDialogue()
  const msg=room===2?'小默，帮我把箱子放到餐桌上吧。':'小默，帮我把箱子拿进屋吧。'
  subtitle.style.left='50%';subtitle.style.top='70%'
@@ -267,7 +302,8 @@ function showNearby(pickNear,repairStarted=false){
  const elder=msg.startsWith('陈伯　')
  sayLine(elder?msg.slice(4,-1):msg,elder,responses[stage])
  }
- if(subtitle.style.opacity!=='1')return
+ if(subtitle.style.opacity!=='1'||subtitle.classList.contains('reaction'))return
+
  if($('#speaker').textContent==='陈伯：'&&npc.visible)point.copy(npc.position).y+=1.48
  cam.updateMatrixWorld();point.project(cam)
  const margin=subtitle.offsetWidth/2+10
@@ -276,19 +312,20 @@ function showNearby(pickNear,repairStarted=false){
 }
 let uiTime=-100,uiStage=-1
 function updateSelection(){
+ if(modeUI||guestSeat.sitting){deselect();ret.hidden=true;hold.hidden=true;tag.hidden=true;hint.textContent=guestSeat.sitting?'E 起身':'';return}
  if(busy){ret.hidden=tag.hidden=true;hint.textContent='';hold.hidden=true;return}
  const now=performance.now()
  if(room===2&&stage===uiStage&&!focusMove&&!drag&&!keys.size&&now-uiTime<32)return
  uiTime=now;uiStage=stage
  let next=pick()
- showNearby(next&&!toys.item&&!toys.carrying);navigation(next);next=toys.selection(next)
+ showNearby(next&&(!toys.item||toys.item.a?.[0]===npc)&&!toys.carrying);navigation(next);next=toys.selection(next)
  ret.hidden=busy
  if(next===active)return
  deselect()
  if(next){
  active=true;ret.classList.add('ready');hold.hidden=false
  for(const root of toys.item?.highlight||toys.item?.a||targets[stage])root.traverseVisible(m=>{
- if(!m.isMesh||!m.material.emissive||!m.material.depthWrite)return
+ if(root===npc||!m.isMesh||!m.material.emissive||!m.material.depthWrite)return
  saved.set(m,m.material);m.material=m.material.clone()
  m.material.emissive.setHex(toys.item&&toys.item.portal!==nextPassage()?0x11543d:stage===6||stage===7?0x492907:0x543607)
  })
@@ -296,16 +333,20 @@ function updateSelection(){
  dirty=true
 }
 function start(){
- if(paused)return
+ if(paused||modeUI)return
  if(focusMove){if(!active)return;focusMove=null}
  if(busy||!loaded||(!pick()&&!toys.carrying))return
  audioOn()
  if(toys.interact()||stage===10)return
+ continueStory()
+}
+function continueStory(){
  if(stage===3&&!spoken.has(3)&&!pendingReply&&!lineActive(performance.now()))showNearby(true)
  if(stage===4&&!spoken.has(4)){
   // Keep walking during the repair animation if the player reached the dial first.
   cancelDialogue();showNearby(true,true)
  }
+ if(stage===4){dialAnimation();return}
  if(stage===6||stage===7){
   if(!spoken.has(stage)){cancelDialogue();showNearby(true)}
   look()
@@ -316,6 +357,8 @@ hold.onclick=start
 onblur=()=>keys.clear()
 
 onkeydown=e=>{
+ if(modeUI&&e.repeat&&!['ArrowRight','ArrowLeft'].includes(e.code))return
+ if(guestSeat.key(e)||panelInput(e))return
  if(e.repeat)return
  if(e.code==='Tab'||(e.code==='Escape'&&!paused)){e.preventDefault();help();return}
  if(paused)return
@@ -323,30 +366,39 @@ onkeydown=e=>{
  audioOn()
  if(e.code==='KeyH')document.body.classList.toggle('clean')
  if(dreamActive&&e.code==='KeyE'){wakeDream();return}
- if(busy)return
+ if(busy){
+  if(stage===9&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))keys.add(e.code)
+  return
+ }
  if(e.code==="KeyX"&&carryingBox()){dropParcel();return}
  if(toys.control(e))return
- if(stage===10&&e.code==='KeyN')location.reload()
+ if(stage===10&&e.code==='KeyN'&&e.shiftKey)location.reload()
  else if(e.code==='KeyE')start()
  else if(e.code==='KeyR')look()
  else keys.add(e.code)
 }
 onkeyup=e=>keys.delete(e.code)
 function act(){
- if(stage===10){location.reload();return}
+ if(stage===10)return
  busy=true;keys.clear();drag=false;dirty=true
- let at=performance.now(),action=stage===4?5:stage;if(action!==5)cue(action)
+ let at=performance.now(),action=stage;cue(action)
  const mealStart=tray.position.clone(),mealRot=tray.quaternion.clone()
  const perform=motion(action)
- let lastRadioFrame=at
- if(action===7){scene.add(tray);tray.visible=true;tray.position.set(-.96,1,-.24)}
+ if(action===7){scene.add(tray);tray.visible=true;perform(0)}
  function animate(t){
- if(action===5){at+=Math.max(0,t-lastRadioFrame-84);lastRadioFrame=t}
  let u=Math.min(1,(t-at)/({0:900,1:1150,2:1000,3:1050,5:1600,6:1800,7:1550,8:1400,9:1050,11:900,12:1050}[action]||1200)),a=(1-cos(PI*u))/2,b=sin(PI*u)
  
  
 
- if(action===6||action===7)npc.children.forEach(m=>{const w=m.morphTargetInfluences;w.fill(0);w[0]=b;w[5]=1-b})
+ if(action===6||action===7){
+  const lean=action===7?.78*smooth(u/.34)*(1-smooth((u-.42)/.49)):.26*smooth(u/.25)*(1-smooth((u-.25)/.32))
+  for(const m of npc.children){
+   const w=m.morphTargetInfluences
+   if(!w)continue
+   for(let i=0;i<6;i++)w[i]*=1-lean
+   w[0]+=lean
+  }
+ }
  if(action===8){mess.scale.y=1-a;if(a>.55&&!clean){tidy();renderer.shadowMap.needsUpdate=true}}
  if(action===9){lid.position.set(-.12*a, .204+.22*b-.176*a,-.425*a);lid.rotation.x=b*.26}
  if(action===12){
@@ -359,17 +411,17 @@ function act(){
  hands.visible=false;parcel.userData.foreground=false
  if(action===1)rooms[room]=rooms[room].filter(o=>o!==parcel)
  if(action===3){
-  rooms[2].push(parcel)
+  rooms[2].push(parcel);remember("box","你帮忙把箱子送进屋")
   cancelDialogue()
  }
- if(action===5){tune()}
- if(action===7)clearInterval(track)
- if(action===12)tray.userData.foreground=false
+ 
+ 
+ if(action===12){tray.userData.foreground=false;facts.add("meal")}
  stage=action===1&&room===2?3:({5:6,7:11,11:12,12:9})[action]??(stage+1)
  focusTask(stage===11||action===1)
  
  if(stage===11||stage===12)placeMeal(t)
- if(stage===10){tone(440,440,.7,.028);tone(659,659,.9,.033,.24)}
+ if(stage===10)notice('Q 查看附近物件')
  view.style.opacity='1';busy=false
  }
  requestAnimationFrame(animate)
@@ -380,12 +432,12 @@ const moveResident=makeResident(npc)
 let previous=performance.now()
 const clamp01=x=>Math.min(1,Math.max(0,x))
 function living(now){
- let dt=Math.min(.085,(now-previous)/1000);previous=now
+ let realDt=Math.max(0,(now-previous)/1000),dt=Math.min(.085,realDt);previous=now
  if(paused){requestAnimationFrame(living);return}
  if(voice&&now>voiceEnd)stopLine()
  advanceReply(now)
  if(voice&&!spoken.has(stage))dirty=true
- wardrobe.step(dt);toys.frame(dt)
+ wardrobe.step(dt);toys.frame(dt);lifeTick(Math.min(.25,realDt));neighbours.tick(dt);bonds.tick();guestSeat.tick(Math.min(.25,realDt))
  if(busy||!keys.size)stepPos.copy(cam.position)
  else if(stepPos.distanceTo(cam.position)>.54&&now-lastStep>220){
   stepPos.copy(cam.position);lastStep=now;footstep()
@@ -399,8 +451,10 @@ function living(now){
  if(!busy&&(stage===11||stage===12)){cam.rotation.set(pitch,yaw,0,'YXZ');placeMeal(now);dirty=true}
  if(npc.visible&&(room===1||room===2)){
  const oldX=npc.position.x,oldZ=npc.position.z
- const chat=stage===6||stage===7
- const talking=subtitle.style.opacity==="1"||now<lineUntil||!!voice&&now<voiceEnd||chat&&(busy||cam.position.distanceTo(npc.position)<2.8)
+ const priorityJob=teaTime>0||fridgeTime>=18||radio.wait===0
+ const seatGoal=guestSeat.goal(),meetingGoal=neighbours.chenGoal()
+ const chat=(stage===6||stage===7)&&!priorityJob&&!seatGoal
+ const talking=!guestSeat.sitting&&!neighbours.pairing()&&(modeUI==="talk"||dialogHold>0||subtitle.style.opacity==="1"||now<lineUntil||!!voice&&now<voiceEnd||chat&&(busy||cam.position.distanceTo(npc.position)<2.8))
  let goal=null
  if(room===1){
   const following=carryingBox()||doorWalk
@@ -416,9 +470,16 @@ function living(now){
   goal=radioSpot
  }
  else if(stage<=3)goal={id:'wait',x:oldX,z:oldZ,direct:true}
- const finishingWalk=stage===4&&busy&&!nearSpot(radioSpot,.18)
- moveResident(dt,cam.position,chat,false,busy&&!doorWalk&&!entering&&!finishingWalk,
+ if(seatGoal)goal=seatGoal
+ else if(meetingGoal)goal=meetingGoal
+ else if(visitGoal())goal=visitGoal()
+ else if(room===2&&!entering&&!talking&&!busy&&priorityJob)goal=everydayGoal(dt)||goal
+ else if(room===2&&!entering&&!chat&&!talking&&!busy&&(stage!==4||spoken.has(4)))goal=everydayGoal(dt)||goal
+ const finishingWalk=stage===4&&busy&&!nearSpot(radioSpot,.18)&&!radio.ready
+ moveResident(dt,cam.position,chat&&!meetingGoal,false,busy&&!doorWalk&&!entering&&!finishingWalk,
    talking&&!doorWalk&&!finishingWalk&&!(room===1&&stage===2),goal)
+ workPose(dt,goal,talking,oldX,oldZ)
+ animateExpression(dt)
  if(room===2&&entering&&(nearSpot(entrySpot,.08)||npc.position.z<1.87&&cam.position.distanceTo(npc.position)<1.8))entering=false
  if(room===2&&doorOpen>0&&npc.position.z<1.92){
   doorOpen=Math.max(0,doorOpen-dt*1.9)
@@ -507,7 +568,7 @@ function motion(action){
  if(action===7)travel.multiplyScalar(.48)
  return u=>{
  const reach=smooth(u/.38)*(1-smooth((u-.73)/.27)),lift=smooth((u-.34)/.5)
- cam.position.copy(savedPos).addScaledVector(travel,reach)
+ if(action!==9)cam.position.copy(savedPos).addScaledVector(travel,reach)
  if(action===6)return
  if(action===8){showHands();for(let i=0;i<2;i++)arm(i,local((i?1:-1)*(.21+.11*sin(PI*u)),-.6+.42*reach,-.23-.39*reach),i?1.15:-1.15);return}
  showHands()
@@ -523,9 +584,19 @@ function motion(action){
  return
  }
  if(action===7){
- tray.position.copy(target).add(new V(0,-.12,.29).applyQuaternion(npc.quaternion)).lerp(local(0,-.34,-.63),lift)
- tray.position.y+=.055*sin(lift*PI);tray.rotation.y=yaw
- grip(tray,.024,.145);return
+ // Chen offers the bowl, holds still during the grip, then transfers its weight.
+ const offer=smooth(u/.32),take=smooth((u-.43)/.52),grasp=smooth((u-.08)/.32)
+ const carryPoint=local(0,-.34,-.63)
+ const offered=target.clone().add(new V(0,-.20+.08*offer,.27+.15*offer).applyQuaternion(npc.quaternion))
+ tray.position.copy(offered).lerp(carryPoint,take)
+ tray.position.y+=.034*sin(take*PI)
+ tray.rotation.y=yaw
+ for(let i=0;i<2;i++){
+  const sign=i?1:-1
+  const hand=new V(sign*.259,.024,.145).applyQuaternion(tray.quaternion).add(tray.position)
+  arm(i,local(sign*.27,-.49,-.2).lerp(hand,grasp),-sign*.16,.16)
+ }
+ return
  }
  let tip=target.clone()
  if(action===9)tip.copy(lid.position).add(tray.position).y+=.05
@@ -533,7 +604,7 @@ function motion(action){
  if(action===2)tip.z+=.085*Math.abs(sin(u*PI*6))
  if(action===5){
   // Reach, settle on the dial, turn together, then release.
-  const turn=touched?smooth((u-.43)/.27):0
+  const turn=(radio.freq-88)/14
   const orientation=new T.Quaternion().setFromAxisAngle(new V(0,1,0),PI/2)
   orientation.multiply(new T.Quaternion().setFromAxisAngle(new V(0,0,1),-.68+1.5*turn))
   const contact=knob.position.clone().add(new V(.052,0,0))
@@ -543,11 +614,12 @@ function motion(action){
   const palm=arms[1].palm
   palm.quaternion.slerp(orientation,reach)
   if(!touched&&reach===1&&fingerPad.clone().applyQuaternion(palm.quaternion).add(palm.position).distanceTo(contact)<.002){
-   touched=true;cue(5)
+   touched=true;tone(390,210,.08,.055)
   }
   if(touched){
    knob.rotation.x=1.5*turn
-   if(turn>.5){led.material.color.setHex(0xff9f39);led.material.emissive.setHex(0xff7600)}
+   const locked=station(radio.freq)==='戏曲'
+   led.material.color.setHex(locked?0x9ad77b:0xff9f39);led.material.emissive.setHex(locked?0x63bc44:0xaa5000)
   }
   return
  }
@@ -557,7 +629,7 @@ function motion(action){
 }
 const ui=document.createElement('div')
 ui.id='hud'
-ui.innerHTML='<div id="mission"><div id="chapter"></div><div id="goal"></div></div><canvas id="radar" width="360" height="360"></canvas><div id="tag"><i></i><b></b></div><div id="hint"></div><button id="help">操作　Tab</button><div id="closing">明天见<small>一碗热面　 /　 N 重新开始</small></div>'
+ui.innerHTML='<div id="mission"><div id="chapter"></div><div id="goal"></div></div><canvas id="radar" width="360" height="360"></canvas><div id="tag"><i></i><b></b></div><div id="hint"></div>'
 document.body.append(ui)
 const panel=document.createElement('dialog')
 panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>鼠标拖动</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">重新开始</button>'
@@ -570,20 +642,16 @@ header,#controls,#guide{display:none!important}
 #chapter{font-size:12px;letter-spacing:2px;color:#ffda91;font-weight:600}
 #goal{margin-top:4px;font-size:clamp(16px,1.46vw,22px);font-weight:600;letter-spacing:1px}
 #radar{position:absolute;left:2.6vw;bottom:4vh;width:clamp(100px,19vh,175px);filter:drop-shadow(0 2px 6px #0007);cursor:default}
-#help{position:absolute;right:3vw;top:5vh;color:white;background:#11191299;font-size:13px;padding:7px 13px;border-radius:4px}
 #tag{position:absolute;display:flex;gap:7px;align-items:center;transform:translate(-50%,-50%);color:#ffda80;font-size:13px;white-space:nowrap;filter:drop-shadow(0 1px 2px #151009)}
 #tag i{width:11px;height:11px;transform:rotate(45deg);border:2px solid #ffda80;background:#30250b80}
 #tag b{font-variant-numeric:tabular-nums;color:white}
-#tag[hidden],body.clean #hud,body[data-stage="10"] :is(#radar,#mission,#hint){display:none}
+#tag[hidden],body.clean #hud{display:none}
 #hint{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);font-size:14px;background:#10120fb0;padding:8px 14px;border-radius:3px;white-space:nowrap}
 #hint:empty{display:none}
 footer{justify-content:flex-end;background:none!important;min-height:0!important;bottom:2vh}
 #hold{font-size:16px;box-shadow:0 2px 10px #0004;color:white;background:#111710dd!important;border:0;border-radius:3px!important;padding:9px 15px}
 #hold kbd{font:bold 15px system-ui;color:#201c12;background:#ffda85;border-radius:3px;padding:1px 7px;margin-right:10px}
 #words{z-index:3;max-width:min(65vw,750px);background:none;font-weight:600;line-height:1.5;text-shadow:0 2px 4px black,1px 1px 1px black,-1px -1px 2px black}
-#closing{display:none;position:absolute;top:7vh;width:100%;text-align:center;font:italic 700 clamp(30px,5vh,58px) serif;letter-spacing:7px;color:#ffda85;text-shadow:0 2px 12px #000}
-#closing small{display:block;margin:6px 0;font:14px system-ui;letter-spacing:4px;color:white}
-body[data-stage="10"] #closing{display:block;animation:appear 1.4s both,finish 1s 6s forwards}@keyframes finish{to{opacity:0}}
 @keyframes appear{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 dialog{background:#161915f5;color:#fff;border:1px solid #fff2;padding:30px;width:min(440px,90vw);border-radius:7px}
 dialog::backdrop{background:#07090690;backdrop-filter:blur(5px)}
@@ -607,17 +675,19 @@ function mapHUD(target){
  c.fillStyle=i?'#353a37':'#92958e';c.fillRect(x-w/2,z-d/2,w,d)
  if(!i){c.strokeStyle='#e4ded2';c.lineWidth=.094;c.strokeRect(x-w/2,z-d/2,w,d)}
  })
- if(room===2){c.beginPath();c.arc(npc.position.x,npc.position.z,.14,0,PI*2);c.fillStyle='#a0e6ef';c.fill()}
+ if(npc.visible){c.beginPath();c.arc(npc.position.x,npc.position.z,.14,0,PI*2);c.fillStyle='#a0e6ef';c.fill()}
  c.restore()
+ if(target){
  const dx=target.x-p.x,dz=target.z-p.z,s=Math.min(39,146/Math.max(.01,Math.hypot(dx,dz)))
  c.save();c.rotate(yaw);c.translate(dx*s,dz*s);c.rotate(PI/4-yaw)
  c.fillStyle='#ffd165';c.fillRect(-10,-10,20,20);c.lineWidth=3;c.strokeStyle='#402e11';c.strokeRect(-10,-10,20,20);c.restore()
+ }
  c.beginPath();c.moveTo(0,-21);c.lineTo(14,15);c.lineTo(0,9);c.lineTo(-14,15);c.closePath();c.fillStyle='white';c.lineWidth=4;c.strokeStyle='#141b18';c.stroke();c.fill();c.restore()
 }
 let mapTime=-100,lastMapStage=-1
 function navigation(selected){
  const dest=personTarget(),distance=cam.position.distanceTo(dest)
- if(stage===10){tag.hidden=true;hint.textContent='';return}
+ if(stage===10&&room<3){tag.hidden=true;hint.textContent='';if(performance.now()-mapTime>65||lastMapStage!==10){mapHUD(null);mapTime=performance.now();lastMapStage=10}return}
  if(performance.now()-mapTime>65||lastMapStage!==stage){mapHUD(dest);mapTime=performance.now();lastMapStage=stage}
  tag.hidden=busy||selected
  const q=dest.clone().project(cam)
@@ -632,29 +702,30 @@ function navigation(selected){
  symbol.style.transform=off?'rotate('+(Math.atan2(y,x)*180/PI+45)+'deg)':'rotate(45deg)'
  symbol.style.borderWidth=off?'3px 3px 0 0':'2px'
  tag.querySelector('b').textContent=distance.toFixed(1)+' m'
- hint.textContent=busy||selected?'':off?'按 R 看向目标':distance>reach[stage]?'WASD 靠近目标':'拖动鼠标，将白点对准目标'
+ hint.textContent=busy||selected?'':off?'按 R 看向目标':distance>(room>=3?3.1:reach[stage])?'WASD 靠近目标':'拖动鼠标，将白点对准目标'
 
 }
 /* AUDIO */
 function look(){
+ if(stage===10&&room<3){toys.explore();return}
  const dir=personTarget().sub(cam.position)
  const gap=Math.atan2(-dir.x,-dir.z)-yaw
  focusMove={at:performance.now(),yaw,pitch,gap:Math.atan2(sin(gap),cos(gap)),tilt:Math.atan2(dir.y,Math.hypot(dir.x,dir.z))}
 }
 let pauseAt=0
 function help(){
- if(busy)return
+ if(busy||modeUI)return
  paused=!paused;keys.clear();drag=false;focusMove=null
  if(paused){pauseAt=performance.now();panel.showModal();if(voice)speechEngine.pause();sound?.suspend();clearTimeout(timer)}
- else{panel.close();if(voice){voiceEnd+=performance.now()-pauseAt;speechEngine.resume()}lineUntil+=performance.now()-pauseAt;if(subtitle.style.opacity==='1')timer=setTimeout(hideLine,3100);if(!muted)sound?.resume();dirty=true}
+ else{panel.close();speechStart+=performance.now()-pauseAt;if(voice){voiceEnd+=performance.now()-pauseAt;speechEngine.resume()}lineUntil+=performance.now()-pauseAt;if(subtitle.style.opacity==='1')timer=setTimeout(hideLine,3100);if(!muted)sound?.resume();dirty=true}
 }
-$('#help').onclick=$('#resume').onclick=help
+$('#resume').onclick=help
 $('#restart').onclick=()=>location.reload()
 panel.oncancel=e=>{e.preventDefault();help()}
 const startDrag=view.onpointerdown
-view.onpointerdown=e=>{if(!busy&&!paused){audioOn();focusMove=null;startDrag(e)}}
+view.onpointerdown=e=>{if(!busy&&!paused&&!modeUI){audioOn();focusMove=null;startDrag(e)}}
 const wheel=view.onwheel
-view.onwheel=e=>{if(!busy&&!paused)wheel(e)}
+view.onwheel=e=>{if(!busy&&!paused&&!modeUI)wheel(e)}
 function placeMeal(now){
  if(tray.parent!==scene)scene.add(tray)
  tray.visible=true;tray.userData.foreground=true
@@ -665,6 +736,110 @@ function placeMeal(now){
 requestAnimationFrame(living)
 /* FURNISHINGS */
 /* SANDBOX */
+/* LIFE */
+/* PLACES */
+// Facial deltas are added to the existing gait and seated poses.
+// Coordinates are measured on Chen's mesh, in millimetres relative to the model origin.
+function installExpressions(npc,who,faceShift=0){
+ const head=npc.children.slice(0,3)
+ let turn=0,nod=0
+ function makeNeck(){return npc.children.slice(0,4).map(m=>{
+  const g=m.geometry,p=g.attributes.position,k=g.morphAttributes.position.length
+  for(const axis of ['turn','nod']){
+   // Base vertices interleave position, normal and UV. Morph targets require packed XYZ.
+   const a=new Float32Array(p.count*3)
+   for(let j=0;j<p.count;j++){
+    const x=p.getX(j),y=p.getY(j)-1.33,z=p.getZ(j)-.012
+    a[3*j]=x;a[3*j+1]=p.getY(j);a[3*j+2]=p.getZ(j)
+    const angle=T.MathUtils.smoothstep(y,0,.09)*(axis==='turn'?.14:.078)
+    const c=Math.cos(angle),s=Math.sin(angle)
+    if(axis==='turn'){a[3*j]=c*x+s*z;a[3*j+2]=.012+c*z-s*x}
+    else{a[3*j+1]=1.33+c*y-s*z;a[3*j+2]=.012+c*z+s*y}
+   }
+   const attr=new T.BufferAttribute(a,3);attr.name=axis;g.morphAttributes.position.push(attr)
+  }
+  m.updateMorphTargets()
+  return {m,k}
+ })}
+ const bell=(d,r)=>Math.exp(-(d*d)/(r*r))
+ const smoothGate=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t)}
+ for(const [part,m] of head.entries()){
+  const g=m.geometry,p=g.attributes.position,base=g.morphAttributes.position.length
+  m.userData.expressionBase=base
+  const names=['blink','smile','brow','jaw','gazeX','gazeY']
+  const shapes=names.map(()=>new Float32Array(3*p.count))
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i)*1000,y=p.getY(i)*1000+faceShift,z=p.getZ(i)*1000,a=Math.abs(x),side=Math.sign(x)
+   const offset=(j,dx=0,dy=0,dz=0)=>{
+    shapes[j][i*3]=(x+dx)*.001;shapes[j][i*3+1]=(y+dy-faceShift)*.001;shapes[j][i*3+2]=(z+dz)*.001
+   }
+   for(let k=0;k<names.length;k++)offset(k)
+   if(part===1){
+    // Rotate the eyeballs around their own centres, with slight recession under closed lids.
+    const rx=x-side*32,ry=y-1505,rz=z-116
+    offset(0,0,0,-3)
+    offset(4,.15*rz,0,-.15*rx)
+    offset(5,0,.13*rz,-.13*ry)
+   }else if(part===2){
+    offset(2,0,2.9+bell(a-20,12),.35)
+    offset(1,0,.85,.24)
+   }else if(y>1360&&y<1560&&z>63){
+    const front=smoothGate(63,115,z),eye=bell(a-30,15)*front
+    const lid=eye*bell(y-1503,9)
+    offset(0,0,(1501.4-y)*Math.min(1,1.48*lid),1.25*lid)
+    const corner=bell(a-22,11)*bell(y-1431,10)*front
+    const cheek=bell(a-35,19)*bell(y-1469,22)*front
+    offset(1,side*(2.9*corner+cheek),4.3*corner+2.8*cheek+lid*.6,cheek-1.2*corner)
+    const brow=front*bell(a-28,23)*bell(y-1519,9)
+    offset(2,0,3.4*brow,.35*brow)
+    const jaw=front*smoothGate(1360,1398,y)*(1-smoothGate(1428,1433,y))*bell(a,34)
+    const lip=front*bell(a,20)*bell(y-1435,3.8)
+    offset(3,0,-5.6*jaw+.8*lip,-1.4*jaw+.5*lip)
+   }
+  }
+  names.forEach((name,i)=>{const attr=new T.BufferAttribute(shapes[i],3);attr.name=name;g.morphAttributes.position.push(attr)})
+  m.updateMorphTargets()
+ }
+ head[1].material.roughness=.29
+ let time=0,nextBlink=1.7,smile=0,brow=0,jaw=0,gx=0,gy=0
+ function update(dt){
+  time+=dt
+  const phase=time-nextBlink
+  const blink=phase<0?0:phase<.075?smoothGate(0,.075,phase):1-smoothGate(.09,.22,phase)
+  if(phase>.22)nextBlink=time+2.4+Math.random()*3.2
+  const speaking=Number(subtitle.style.opacity)===1&&$('#speaker').textContent===who&&lineActive(performance.now())
+  const engaged=who==='王姨：'?modeUI==='wang'||speaking:modeUI==='talk'||speaking||dialogHold>0||Number(subtitle.style.opacity)===1&&room===2
+  const mood=who==='王姨：'?neighbours.mood():neighbour.mood,annoyed=mood==='有点无奈'||mood.includes('介意')
+  const happy=mood==='很高兴'||mood==='惦记着你'||who==='陈伯：'&&doing==='听戏'
+  const ease=(v,d,k)=>v+(d-v)*(1-Math.exp(-k*dt))
+  smile=ease(smile,annoyed?-.22:happy?(engaged?.73:.26):engaged?.27:.04,4)
+  brow=ease(brow,(annoyed?-.48:engaged?.42:0)+(speaking?.26*Math.sin(time*6):0),8)
+  // Approximate speech timing from the visible text; pause on punctuation.
+  const words=$('#speech').textContent||''
+  const progress=Math.max(0,(performance.now()-speechStart)/speechDuration)*words.length
+  const index=Math.floor(progress),glyph=words[index]||''
+  const syllable=!glyph||/[。？！、，…；]/.test(glyph)?0:
+   (.43+(glyph.charCodeAt(0)%8)*.072)*Math.pow(Math.sin(Math.PI*(progress-index)),.8)
+  jaw=ease(jaw,speaking?syllable:0,24)
+  const dx=cam.position.x-npc.position.x,dz=cam.position.z-npc.position.z
+  const horizontal=Math.max(.35,Math.hypot(dx,dz))
+  gx=ease(gx,engaged?T.MathUtils.clamp((dx*cos(npc.rotation.y)-dz*sin(npc.rotation.y))*3/horizontal,-1,1):.25*sin(time*1.7),10)
+  gy=ease(gy,engaged?T.MathUtils.clamp((cam.position.y-1.51+seated*.42)*4/horizontal,-1,1):-.24,10)
+  turn=ease(turn,gx*.74,4)
+  nod=ease(nod,-gy*.48+(speaking?.31*sin(time*4.4):.08*sin(time*1.4)),5)
+  for(const {m,k} of neck){m.morphTargetInfluences[k]=turn;m.morphTargetInfluences[k+1]=nod}
+  for(const m of head){
+   const w=m.morphTargetInfluences,k=m.userData.expressionBase
+   w[k]=blink;w[k+1]=smile;w[k+2]=brow;w[k+3]=jaw;w[k+4]=gx;w[k+5]=gy
+  }
+ }
+ const neck=makeNeck()
+ return update
+}
+const animateExpression=installExpressions(npc,'陈伯：')
+/* NEIGHBOURS */
+/* BONDS */
+
 /* PERFORMANCE */
 focusTask()
 dreamIntro()

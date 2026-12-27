@@ -10,18 +10,29 @@ function shell(w,d){
  B(floor,0,-.06,0,w,.12,d,0);B(enamel,0,3,0,w,.12,d,0)
  scene.add(new T.HemisphereLight(0xffefdb,0xb4a48a,.66))
  for(let i of [-1,1]){
+ if(w===10&&i===-1){
+  for(const [x,span] of [[-1.77,6.46],[3.77,2.46]]){
+   B(wall,x,1.5,-1.3,span,3,.1,0);B(green,x,.55,-1.25,span,1.1,.025,0)
+  }
+  B(wall,2,2.65,-1.3,1.11,.73,.1,0)
+  B(wall,2,1.32,-2.78,1.94,2.64,.1)
+  B(floor,2,-.06,-2.01,1.94,.12,1.6)
+  for(const side of [-1,1])B(wall,2+side*.95,1.32,-2.04,.09,2.64,1.54)
+  B(enamel,2,2.58,-2,.047+1.9,.08,1.7)
+  continue
+ }
  B(wall,0,1.5,i*d/2,w,3,.1,0)
  B(green,0,.55,i*(d/2-.05),w,1.1,.025,0)
  for(let y of [.07,1.1])B(pine,0,y,i*(d/2-.08),w,y<1?.14:.048,.047)
  }
- B(wall,-w/2,1.5,0,.1,3,d,0)
+ if(w!==10)B(wall,-w/2,1.5,0,.1,3,d,0)
  B(wall,w/2,.43,0,.1,.86,d,0);B(wall,w/2,2.8,0,.1,.4,d,0)
  B(white,w/2,1.73,0,.03,1.74,d,0).castShadow=false
  for(let z=-d/2;z<=d/2+.01;z+=d/4)B(enamel,w/2-.06,1.74,z,.12,1.8,.065)
  for(let y of [.86,2.16,2.6])B(enamel,w/2-.09,y,0,.22,.065,d)
  lamp(w/2-.36,2,0,12,0xfff5e7)
 }
-let door203,door204
+let door203,door204,wangPivot
 function door(x,num,s,z=1.22*s){
  const startIndex=scene.children.length
 
@@ -36,6 +47,10 @@ function door(x,num,s,z=1.22*s){
  let t=new T.CanvasTexture(g.canvas);t.colorSpace=T.SRGBColorSpace
  obj(new T.PlaneGeometry(.27,.21),new T.MeshStandardMaterial({map:t}),x,1.64,z-.09*s).rotation.y=s>0?PI:0
  const panels=scene.children.slice(startIndex)
+ if(num==='202'){
+  wangPivot=new T.Group();wangPivot.position.set(1.46,0,-1.22);scene.add(wangPivot)
+  panels.forEach((p,i)=>{if(![1,4,7].includes(i)){p.position.sub(wangPivot.position);wangPivot.add(p)}})
+ }
  if(z===1.22&&num==='203')door203=panels
  if(z===-1.22&&num==='204')door204=panels
  B(0x79533b,x,.012,.84*s,.94,.024,.5)
@@ -89,11 +104,21 @@ B(0x824936,.45,.008,.38,2.95,.015,2.28)
 for(let i of [-1,1])for(let j of [0,.05,.13])B(0xd3af75,.45,.017,.38+i*(1.09-j),2.83,.004,.024)
 function legs(x,z,w,d,h){for(let i of [-1,1])for(let j of [-1,1])B(pine,x+i*w,h/2,z+j*d,.062,h,.062)}
 legs(.45,.38,.74,.37,.76);const tableTop=B(wood,.45,.78,.38,1.74,.083,.96,.022);ao(.45,.021,.38,2.5,1.9)
+const guestChair=new T.Group(),chairTable=new V(.45,0,1.28),chairWall=new V(-.73,0,2.06)
+const guestCup=new T.Group()
 for(let i of [-1,1]){
- let z=.38+i*.76
+ let z=.38+i*.76;const chairStart=scene.children.length
  legs(.45,z,.2,.19,.45);B(pine,.45,.45,z,.49,.061,.46,.02)
  for(let j=-2;j<=2;j++)B(pine,.45+j*.1,.72,z+i*.2,.035,.53,.044)
  B(wood,.45,.97,z+i*.2,.49,.14,.06,.018)
+ if(i===1){
+  for(const o of scene.children.slice(chairStart)){o.position.sub(new V(.45,0,z));guestChair.add(o)}
+  B(0xd4b382,.09,.985,.234,.086,.013,.004,0,guestChair)
+  guestChair.position.copy(chairWall);scene.add(guestChair)
+  guestCup.position.set(.61,.829,.68);scene.add(guestCup);guestCup.visible=false
+  C(enamel,0,.054,0,.058,.108,.046,guestCup);C(0x934721,0,.108,0,.049,.003,.049,guestCup)
+  continue
+ }
  C(enamel,.45,.83,.38+i*.28,.147,.025);C(enamel,.45,.89,.38+i*.28,.103,.117,.056);C(0xa36131,.45,.948,.38+i*.28,.096,.004)
 }
 C(0x526363,.93,.885,.38,.191,.129,.107)
@@ -107,7 +132,7 @@ blocked=(x,z)=>room===0?oldBlock(x,z):room===1?Math.abs(x)>4.19||Math.abs(z)>.64
 function go(i){
  scene.clear();scene.add(...rooms[i]);room=i
  for(let id of ['light','near','tidy'])$('#'+id).hidden=!!i
- $('strong').textContent=['203','2F','204'][i];$('small').textContent=['主角卧室','公共走廊','邻居家 · 餐厨'][i]
+ $('strong').textContent=['203','2F','204','1F','RF'][i];$('small').textContent=['主角卧室','公共走廊','邻居家 · 餐厨','槐树小院','屋顶晒台'][i]
  if(!i)reset()
  else if(i===1)aim(-4.09,1.56,.39,new V(.46,1.26,-.35),67)
  else aim(-2.44,1.63,2.06,new V(.37,1.12,-.65),66)

@@ -95,6 +95,7 @@ for(const [index,x,z,num] of [[0,.15,2.847,'203'],[2,-1.49,2.287,'204']]){
  scene.clear()
 }
 function nextPassage(){
+ if(room>=3)return landings[room]
  if(stage===10)return null
  const wanted=tasks[stage][2]
  if(room===wanted&&![0,2,11].includes(stage))return null
@@ -130,14 +131,15 @@ function travelDoor(p){
   }
   if(room===1){
    const side=before===0?1:-1
-   aim(-2,1.57,side*.56,new V(stage===1?-1.24:-2,stage===1?.53:1.35,-side*1.18),65)
+   aim(visit==="knock"?-2.04:-2,1.57,visit==="knock"?-.36:side*.56,new V(stage===1?-1.24:-2,stage===1?.53:1.35,-side*1.18),65)
   }else if(room===0)aim(.03,1.6,2.47,new V(-1.92,1,-.4),64)
   else if(entering)aim(-.98,1.58,1.17,new V(.05,1,.04),65)
   else aim(-1.48,1.62,1.91,new V(.05,1,.04),65)
   stepPos.copy(cam.position)
+  if(room===1&&visit==="knock")aim(-2.04,1.57,-.36,npc.position.clone().add(new V(0,1.34,0)),65)
   if(stage===2||stage===3)carry(t)
   if(stage===11||stage===12)placeMeal(t)
-  busy=false;focusTask(true);view.style.opacity='1';dirty=true
+  busy=false;focusTask(true);doorArrived();view.style.opacity='1';dirty=true
  }
  requestAnimationFrame(transition)
 }

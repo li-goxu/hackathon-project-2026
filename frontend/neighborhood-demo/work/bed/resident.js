@@ -64,10 +64,11 @@ function makeResident(actor){
    let heading=actor.rotation.y
    if(contact||acting&&returning)heading=Math.atan2(dx,dz)
    else if(moving)heading=Math.atan2(tx,tz)
-   else if(goal)heading=Math.atan2(dx,dz)
+   else if(goal)heading=goal.face??Math.atan2(dx,dz)
    else if(!acting&&rest-clock>.25)heading=p.z<-.75?pi:p.x<-.9?-pi/2:pi/2
    const diff=wrap(heading-actor.rotation.y)
-   angleRate=speaking?Math.max(-5,Math.min(5,diff*11)):blend(angleRate,Math.max(-2.45,Math.min(2.45,diff*5)),13)
+   const limit=speaking?3.05:2.45
+   angleRate=blend(angleRate,Math.max(-limit,Math.min(limit,diff*(speaking?6:5))),speaking?11:13)
    actor.rotation.y=wrap(actor.rotation.y+Math.sign(diff)*Math.min(Math.abs(diff),Math.max(0,Math.sign(diff)*angleRate)*dt))
    const approach=returning?Math.max(0,dist-1.58):d
    let desired=moving?Math.min(goal?.speed??(returning?.86:.69),Math.sqrt(2.6*Math.min(d,approach)))*smooth01(1-Math.abs(diff)/1.15):0
@@ -82,23 +83,23 @@ function makeResident(actor){
    // Pose extremes span 40.5 cm. Advance the feet by actual travel, never by frame count.
    stepPhase=(stepPhase+travel*pi/.405)%(2*pi)
    const turning=smooth01(Math.abs(angleRate)/2.45)
-   sway=speaking?0:blend(sway,travel>0?Math.min(1,pace/.42):0,12)
+   sway=blend(sway,travel>0?Math.min(1,pace/.42):0,travel>0?9:10)
    idleTime+=dt*(1.8+.15*Math.sin(clock))
    talkWeight=blend(talkWeight,contact?1:0,6)
    const stride=Math.cos(stepPhase),pass=Math.sin(stepPhase),lift=pass*pass
    const right=sway*Math.max(stride,0),left=sway*Math.max(-stride,0)
    const crossing=sway*(1-Math.abs(stride))
-   const pivot=speaking?0:(1-sway)*turning*.29*Math.sin(10*clock)
+   const pivot=(1-sway)*turning*(speaking?.13:.29)*Math.sin(10*clock)
    const roll=.012*sway*pass+.0028*Math.sin(idleTime*.58)
    actor.rotation.z=roll
    actor.position.y=.0052+.012*(right+left)+.0025*sway*lift+.16*Math.abs(roll)
    actor.scale.y=1+.0017*Math.sin(idleTime)*(1-.75*sway)
-   const nod=talkWeight*(.085+.055*Math.sin(3.2*clock))
+   const nod=talkWeight*(.065+.09*Math.pow(Math.max(0,Math.sin(2.15*clock+.4*Math.sin(clock))),3))
    for(const m of actor.children){
     const w=m.morphTargetInfluences
     if(!w)continue
     w[0]=blend(w[0],nod,8)
-    w[0]*=1-sway;w[5]=Math.max(0,1-sway-w[0]-Math.abs(pivot))
+    w[0]=Math.min(w[0],1-sway-Math.abs(pivot));w[5]=Math.max(0,1-sway-w[0]-Math.abs(pivot))
     w[1]=right;w[2]=left
     w[3]=(pass<0?crossing:0)+Math.max(0,-pivot)
     w[4]=(pass>0?crossing:0)+Math.max(0,pivot)
