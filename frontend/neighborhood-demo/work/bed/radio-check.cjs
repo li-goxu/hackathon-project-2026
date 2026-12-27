@@ -14,7 +14,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await p.waitForSelector('#wait',{state:'hidden'})
  await key('e');await sleep(300)
 
- const result=await run("(()=>{go(2);stage=4;focusTask(true);aim(-1.4,1.5,.45,knob.position,65);const step=motion(5);return [.2,.38,.42,.56,.70,.9,1].map(t=>{step(t);const p=arms[1].palm;return [t,knob.rotation.x,fingerPad.clone().applyQuaternion(p.quaternion).add(p.position).distanceTo(knob.position.clone().add(new V(.052,0,0)))]})})()")
+ const result=await run("(()=>{go(2);stage=4;focusTask(true);aim(-1.4,1.5,.45,knob.position,65);const step=motion(5);return [.2,.38,.42,.56,.70,.9,1].map(t=>{if(t>.42)radio.freq=t>=.7?102:95;step(t);const p=arms[1].palm;return [t,knob.rotation.x,fingerPad.clone().applyQuaternion(p.quaternion).add(p.position).distanceTo(knob.position.clone().add(new V(.052,0,0)))]})})()")
  console.log(result)
  assert(result.slice(0,3).every(r=>r[1]===0))
  assert(result.slice(1,5).every(r=>r[2]<.002))

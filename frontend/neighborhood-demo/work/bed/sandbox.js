@@ -1,12 +1,13 @@
 function installPlay(){let hotMusic;
  const links=new Map(),entries=[],pins=[],anims=[],flights=[],limits=[[-2.94,1.69,-1.91,2.87],[-4.89,4.89,-1.15,1.15],[-2.87,2.82,-2.26,2.3]]
  const hud=document.createElement('div')
- hud.id='toys';hud.innerHTML='<button id="explore">Q　附近可玩</button><section id="places"></section><div id="toast"></div><div id="power" hidden><i></i></div><div id="toybar"></div>'
+ hud.id='toys';hud.innerHTML='<section id="places"></section><div id="toast"></div><div id="power" hidden><i></i></div><div id="toybar"></div>'
  document.body.append(hud)
  style.textContent+=`
  #toys{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 1px 4px black}
- #explore{position:absolute;right:3vw;top:calc(5vh + 44px);border-radius:4px;background:#122825bd;color:#afffe8;padding:7px 13px;font-size:13px}
- #places{position:absolute;right:3vw;top:calc(5vh + 88px);max-height:53vh;overflow-y:auto;pointer-events:auto;width:214px;background:#101c1df0;border-radius:6px}
+ #places{position:absolute;right:3vw;top:5vh;max-height:53vh;overflow-y:auto;pointer-events:auto;width:214px;background:#101c1df0;border-radius:6px}
+ body.browsing-nearby #words{left:calc(50% - 116px)!important;top:75%!important;max-width:calc(94vw - 240px);box-sizing:border-box}
+ @media(max-width:780px){body.browsing-nearby #words{left:calc(50% - 94px)!important;max-width:calc(94vw - 200px)}}
  #places button{width:100%;border:0;margin:0;border-bottom:1px solid #ffffff1a;font-size:14px;text-align:left;display:block;border-radius:0;padding:9px 13px}
  #places button:hover{background:#234d47;color:white}
  #places em{float:right;color:#91eac9;font-style:normal;font-size:12px}
@@ -34,7 +35,8 @@ function installPlay(){let hotMusic;
  const where=e=>e.pos?new V(...e.pos):e.a[0].getWorldPosition(new V())
  const label=e=>typeof e.name==='string'?e.name:e.name()
  function menu(){
- list.replaceChildren();$('#explore').textContent=opened?'Q　收起列表':'Q　附近可玩'
+ document.body.classList.toggle('browsing-nearby',opened)
+ list.replaceChildren()
  if(!opened)return
 
  const seen=new Set()
@@ -48,7 +50,6 @@ function installPlay(){let hotMusic;
  say(label(e)+'　·　按 E 互动',2100)}
  }
  }
- $('#explore').onclick=()=>{if(!paused&&!busy){opened=!opened;menu()}}
  function tween(t,fn){anims.push({at:clock,t,fn})}
  function note(n,d=.28){tone(n,n,d,.055);tone(n*2,n*2,d*.48,.012)}
  const group=(x,y,z)=>{let o=new T.Group();scene.add(o);o.position.set(x,y,z);return o}
@@ -69,11 +70,12 @@ function installPlay(){let hotMusic;
  obj(new T.CylinderGeometry(.249,.172,p.y,40,1,true),m,0,p.y/2,0,bucket)
  C(0x182827,0,.012,0,.174,.02,.174,bucket)
  for(let y of [p.y,.037,p.y-.062])obj(new T.TorusGeometry(.171+.078*y/p.y,.012,8,40),y===p.y?0xe4be75:0x233735,0,y,0,bucket).rotation.x=PI/2
- const binInteraction=bind(r,bucket,'纸团投篮',()=>{spawnBall();say('瞄准篓口，按住空格蓄力，松开投出。B 补球',4000)},[p.x,.33,p.z])
- binInteraction.always=true
+ const binInteraction=bind(r,bucket,r===2?'纸团投篮 · F 翻纸篓':'纸团投篮',()=>{spawnBall();say('瞄准篓口，按住空格蓄力，松开投出。B 补球',4000)},[p.x,.33,p.z])
+ binInteraction.bin=r;binInteraction.always=true
  }
  const balls=[]
  function spawnBall(){
+  if(room>=3)return
  if(!free()||held||busy)return
  let e=balls[room]
  if(flights.some(f=>f.e===e))return
@@ -171,7 +173,7 @@ function installPlay(){let hotMusic;
  let x=i%3*.39-.39,y=1.47+.33*Math.floor(i/3)
  bind(1,find(1,p=>Math.abs(p.x-x)<.01&&Math.abs(p.y-y)<.154&&Math.abs(p.z+1.1)<.012),'读公告 '+(i+1),()=>say(notices[i]),[x,y,-1.09])
  }
- let water=false,filled=false,bloom=false,heat=false,cookTime=0,done=false,flow,pour,flower,steam,flame
+ let can,fridgeJob=null,fridgeState=false,water=false,filled=false,bloom=false,heat=false,cookTime=0,done=false,flow,pour,flower,steam,flame
  addRoom(2,()=>{
  bin(2);makeBall(2,-1.95,.067,1.87)
  flow=C(new T.MeshStandardMaterial({color:0x8fdafb,transparent:true,opacity:.61}),1.24,1.118,-2.03,.012,.227,.018)
@@ -179,7 +181,7 @@ function installPlay(){let hotMusic;
  const tap=find(2,p=>Math.abs(p.x-1.24)<.02&&p.y>=.99)
  tap.push(...rooms[2].filter(o=>o.geometry?.type==='TubeGeometry'&&o.material===brass))
  bind(2,[...tap,flow],()=>water?'关水龙头':'开水龙头',()=>{water=!water;flow.visible=water;say(water?'水开了。把水壶装满试试。':'水关好了。')},[1.24,1.055,-2])
- const can=group(.56,1.001,-1.96)
+ can=group(.56,1.001,-1.96)
  C(0x41878c,0,.098,0,.087,.19,.105,can);C(0x273a3a,0,.197,0,.079,.01,.079,can)
  C(enamel,.124,.11,0,.023,.184,.035,can).rotation.z=-.98
  obj(new T.TorusGeometry(.068,.009,6,24),brass,-.093,.119,0,can)
@@ -200,7 +202,7 @@ function installPlay(){let hotMusic;
  bind(2,[...plantParts,flower],'照看盆栽',()=>{
  if(bloom)return say('陈伯：这盆花，还是她当年种的。')
  if(!filled)return say('土有点干，水壶就在水池左边。')
- filled=false;bloom=true;flower.visible=true;say('开花了！陈伯说，明天剪一枝送给你。')
+ filled=false;bloom=true;remember('flower','你帮忙浇过那盆花');flower.visible=true;say('开花了！陈伯说，明天剪一枝送给你。')
  tween(1.75,t=>{can.position.set(.56+1.16*sin(PI*t),1.001+.62*sin(PI*t),-1.96);can.rotation.z=-.97*sin(PI*t)**5;flower.scale.setScalar(Math.max(.001,(t-.55)/.45))})
  },[2,1.23,-2])
  const lidParts=find(2,p=>Math.abs(p.x+1.68)<.01&&p.y>1.30&&p.y<1.36)
@@ -237,7 +239,7 @@ function installPlay(){let hotMusic;
  C(enamel,x,y+.198,.042,.045,.023,.045,inside)}
  }
  inside.visible=false
- bind(2,[hinge,inside],()=>open?'关冰箱':'开冰箱',()=>{open=!open;inside.visible=true;tween(.53,u=>{hinge.rotation.y=-1.48*(open?smooth(u):1-smooth(u));if(u===1)inside.visible=open})},[-2.56,1.1,-1.52])
+ fridgeJob=bind(2,[hinge,inside],()=>open?'关冰箱':'开冰箱',()=>{open=!open;fridgeState=open;inside.visible=true;tween(.53,u=>{hinge.rotation.y=-1.48*(open?smooth(u):1-smooth(u));if(u===1)inside.visible=open})},[-2.56,1.1,-1.52])
  })
  let cookingBar=document.createElement('div');cookingBar.style='position:absolute;bottom:16%;left:50%;transform:translateX(-50%);width:260px;height:13px;border:2px solid white;background:linear-gradient(90deg,#15282b 57.14%,#ffbc4a 57.14% 78.57%,#793627 78.57%)'
  cookingBar.innerHTML='<div style="position:absolute;bottom:19px;width:100%;text-align:center">火候　·　金色区域关火</div><b style="position:absolute;top:-5px;width:4px;height:20px;background:white"></b>';hud.append(cookingBar);cookingBar.hidden=true
@@ -253,9 +255,12 @@ function installPlay(){let hotMusic;
  const e=held,o=e.o
  let {p,v}=shot()
  if(mode==='reset'){o.position.copy(e.spawn);o.rotation.set(0,0,0)}
+ else if(mode==='noodles'){o.visible=false;days.snack()}
  else if(mode==='eat'){o.visible=false;say('咔嚓！好甜。');tone(180,58,.13,.05)}
  else if(mode==='wardrobe'){o.visible=false;wardrobe.open=true;say('袜子放进衣柜了。')}
- else if(mode==='give'){o.visible=false;gift=true;lineUntil=performance.now()+3200;speakLine("我牙口不好，咱俩分着吃。",true);say('陈伯：我牙口不好，咱俩分着吃。');tasks[7][0]='陈伯　「谢谢你的水果。面我多放了两个蛋，明天还来啊。」';tasks[10][0]='水果一人一半。明天，我也想给陈伯做顿饭。'}
+ else if(mode==='scallions'){o.visible=false;neighbours.deliver();chenSays('替我谢谢王姨，明早煮面正好用。')}
+ else if(mode==='tea'){o.visible=false;remember('tea','你送来一罐茶叶');teaTime=2}
+ else if(mode==='give'){o.visible=false;gift=true;peels.visible=true;remember('fruit','一个橘子，两人分着吃');tasks[10][0]='水果一人一半。明天，我也想给陈伯做顿饭。'}
  else if(mode==='place'){
  p=local(0,0,-.82)
  const [x,X,z,Z]=limits[room];p.x=T.MathUtils.clamp(p.x,x+.1,X-.1);p.z=T.MathUtils.clamp(p.z,z+.1,Z-.1)
@@ -273,6 +278,7 @@ function installPlay(){let hotMusic;
  for(let [a,min,max] of [['x',x,X],['z',z,Z],['y',0,2.9]]){
  if(p[a]<min+k||p[a]>max-k){p[a]=T.MathUtils.clamp(p[a],min+k,max-k);v[a]*=-.48}
  }
+ if(!f.struck&&r===room&&v.length()>1&&(days.hit(p,k)||bonds.impact(p,k))){f.struck=true;v.x*=-.28;v.z*=-.28;v.y=.45}
  if(r===1&&e.kind==='ball'){
  for(let item of rack){
  let a=item.o.position
@@ -285,6 +291,7 @@ function installPlay(){let hotMusic;
  }else if(bins[r]&&(e.kind==='ball'||e.kind==='trash'||e.kind==='sock')){
  const b=bins[r]
  if(old>=b.y&&p.y<=b.y&&Math.hypot(p.x-b.x,p.z-b.z)<.226){
+ if(!f.struck&&e.kind==='trash'&&r===2&&bonds.witness(b))bonds.change(0,'clean')
  score[r]++
  if(e.kind==='trash'||e.kind==='sock')say('扔进垃圾桶了！')
  else{say('进了！命中 '+score[r]+' / '+attempts[r]+'　·　B 再投');note(659);tone(988,988,.36,.05,.13)}
@@ -311,6 +318,7 @@ function installPlay(){let hotMusic;
  for(let t=0;t<dt&&!end;t+=.012)end=physics(f,Math.min(.012,dt-t))
  if(end){flights.splice(i,1);renderer.shadowMap.needsUpdate=true};dirty=true}
  if(!held)return
+ showHands();if(held.o.parent!==scene)scene.add(held.o)
  cam.rotation.set(pitch,yaw,0,'YXZ')
  let o=held.o;o.position.copy(local(.178,-.106,-.399));arm(1,local(.224,-.187,-.247),-.78,.15)
  if(charge){
@@ -323,10 +331,17 @@ function installPlay(){let hotMusic;
  function interact(){
  if(chosen&&visible(chosen)&&cam.position.distanceTo(where(chosen))<=chosen.range)current=chosen
  if(current?.wardrobe&&held?.kind==='sock'){releaseObject('wardrobe');return true}
+  if(current?.stairs){opened=false;menu();current.run();return true}
+ if(current===personEntry){charge=0;power.hidden=true;aimDots.removeFromParent();opened=false;menu();converse();return true}
+ if(current?.portal&&held&&['fruit','tea','noodles','scallions','trash','sock'].includes(held.kind)){
+  charge=0;const e=held,d=current.portal.to
+  rooms[e.r]=rooms[e.r].filter(o=>o!==e.o)
+  e.r=d;rooms[d].push(e.o);e.spawn.set(...[[-1.51,.1,1.9],[-1.31,.1,.24],[-1.26,.1,1.72]][d]);e.spawn.y=e.radius
+  current.run();return true
+ }
  if(current?.always&&held)releaseObject("reset")
  if(held){
- if(held.kind==='fruit'&&cam.position.distanceTo(npc.position.clone().add(new V(0,1.26,0)))<2.35&&faceNPC)releaseObject('give')
- else releaseObject('place')
+ releaseObject('place')
  return true}
  if(!current)return false
  const item=current
@@ -334,11 +349,14 @@ function installPlay(){let hotMusic;
  deselect();current=lit=null;if(!item.portal)objectCue(label(item));item.run();chosen=null;dirty=true
  return true
  }
+ const personEntry={name:'陈伯 · 互动',a:[npc],run:()=>converse(),always:true}
  let faceNPC=false
  function before(){current=null;faceNPC=false}
  function check(o,dist,main){
  for(let a=o;a;a=a.parent){
- if(a===npc)faceNPC=true
+ if(a===npc&&dist<=2.25&&free()){
+   faceNPC=true;current=personEntry;return true
+  }
  const e=links.get(a)
  if(e&&(e.always||free()&&!main)&&dist<=e.range&&!flights.some(f=>f.e===e)){current=e;return true}
  }
@@ -350,14 +368,14 @@ function installPlay(){let hotMusic;
  const optional=!!current&&current.portal!==nextPassage();hold.classList.toggle('play',optional);ret.classList.toggle('play',optional)
  if(held&&!current?.always){
  hint.textContent='';tag.hidden=true;hold.hidden=true;ret.hidden=false
- bar.textContent=(faceNPC&&held.kind==='fruit'?'E 送给陈伯':'E 放下')+'　空格蓄力投出　X 归位'+(held.kind==='fruit'?'　F 吃掉':'')
+ bar.textContent=(faceNPC&&held.kind==='fruit'?'E 送给陈伯':'E 放下')+'　空格蓄力投出　X 归位'+(held.kind==='fruit'||stage===10&&held.kind==='noodles'?'　F 吃掉':'')
  return false}
  if(next){const text=current?label(current):tasks[stage][1];if(hold.textContent!=='E'+text)hold.innerHTML='<kbd>E</kbd>'+text}
  if(current){hint.textContent='';tag.hidden=true}
- if(!busy&&stage!==10&&free()&&!next){
+ if(!busy&&free()&&!next){
  if(chosen&&visible(chosen)){
  let d=cam.position.distanceTo(where(chosen))
- hint.textContent=label(chosen)+'　'+(d>chosen.range?'再靠近一点':'瞄准后按 E')+'　·　R 回主线'
+ hint.textContent=label(chosen)+'　'+(d>chosen.range?'再靠近一点':'瞄准后按 E')+(stage===10?'　·　Q 附近可玩':'　·　R 回主线')
  }else if(room===0&&cam.position.distanceTo(hotMusic.board.position)<2.42)hint.textContent='Z 木琴接龙　·　数字键 1–8 弹奏'
  }
  bar.textContent=''
@@ -371,15 +389,17 @@ function installPlay(){let hotMusic;
  if(held&&k==='Space'){charge=clock||.001;e.preventDefault();return true}
  if(held&&k==='KeyX'){releaseObject('reset');return true}
  if(!free())return false
+ if(k==='KeyF'&&!held&&current?.bin===2){if(!e.repeat)bonds.search(bins[2]);return true}
  if(k==='KeyB'&&!held){spawnBall();if(held)say(room===1?'瞄准走廊尽头的球瓶　·　X 重摆':'试试投进废纸篓！空格蓄力，松开投出');return true}
  if(k==='KeyX'){if(held)releaseObject('reset');else if(room===1){resetRack();say('球瓶已摆好。B 拿球。')}return true}
+ if(stage===10&&held&&k==='KeyF'&&held.kind==='noodles'){releaseObject('noodles');return true}
  if(held&&k==='KeyF'&&held.kind==='fruit'){releaseObject('eat');return true}
  if(room===0&&cam.position.distanceTo(hotMusic.board.position)<2.65){
  if(k==='KeyZ'){hotMusic.demo();return true}
  if(/^Digit[1-8]$/.test(k)){hotMusic.music(+e.key-1);return true}}
  return false
  }
- window.addEventListener('keyup',e=>{if(e.code==='Space'&&charge&&held&&!paused)releaseObject('throw')})
+ window.addEventListener('keyup',e=>{if(e.code==='Space'&&charge&&held&&!paused&&!modeUI)releaseObject('throw')})
  window.addEventListener('blur',()=>{charge=0;power.hidden=true;aimDots.removeFromParent()})
  for(const p of passages){
  const e=bind(p.index,p.node,p.label,()=>travelDoor(p),p.center.toArray(),2.16)
@@ -404,8 +424,30 @@ function installPlay(){let hotMusic;
  },[system.root.position.x,1.2,system.root.position.z],3.2)
  item.highlight=[system.lever];item.always=true
  })
- panel.querySelector('p').textContent='抱纸箱时 X 原地放下，瞄准后 E 再抱起。金色是主线，薄荷绿是可选互动。Q 选择附近物件，B 拿球，空格蓄力松开投出，E 放下，X 归位。卧室木琴可用 Z 和数字键，厨房水果可按 F 吃掉。'
- return {before,check,selection,interact,frame,control,get item(){return current},get carrying(){return !!held},get selected(){return !!chosen&&visible(chosen)&&cam.position.distanceTo(where(chosen))<=chosen.range}}
+ panel.querySelector('p').textContent='抱纸箱时 X 原地放下，瞄准后 E 再抱起。对准陈伯按 E 查看关系，方向键选择，E 确认，Esc 返回。收音机可用滚轮调台。饭后自由探索，Shift + N 重开。金色是主线，薄荷绿是可选互动。Q 选择附近物件，B 拿球，空格蓄力松开投出，E 放下，X 归位。卧室木琴可用 Z 和数字键，厨房水果可按 F 吃掉。'
+ function give(){
+  if(!held)return
+  if(held.kind==='scallions')releaseObject('scallions')
+  else if(held.kind==='fruit'&&!facts.has('fruit')){cancelDialogue();releaseObject('give')}
+  else if(held.kind==='tea'&&!facts.has('tea'))releaseObject('tea')
+  else{
+   const msg=held.kind==='noodles'?'泡面少吃点，留着应急吧。':held.kind==='ball'?'这球你自己投，陈伯给你数着。':'心意我领了，你自己留着吧。'
+   if(!chenSays(msg))notice('陈伯　'+msg)
+  }
+ }
+ let watered=false,workSteam=false
+ function animateJob(doing,t){
+  if(!heat){
+   if(doing==='准备晚饭'){steam.visible=true;workSteam=true;steam.children.forEach((o,i)=>o.position.y=(t*.36+.08*i)%.43)}
+   else if(workSteam){steam.visible=false;workSteam=false}
+  }
+  if(doing==='浇花'&&!bloom&&!filled){
+   watered=true;can.position.set(1.76,1.42,-1.72);can.rotation.z=-.85-.15*sin(t*3)
+   if(Math.floor(t*10)%5===0)rustle(1200,.13,.025)
+  }else if(watered){watered=false;can.position.set(.56,1.001,-1.96);can.rotation.z=0}
+ }
+ return {explore(){opened=!opened;menu()},before,check,selection,interact,frame,control,bind,movable,add:addRoom,give,animateJob,
+ get held(){return held},get fridgeOpen(){return fridgeState},closeFridge(){if(fridgeState)fridgeJob.run()},get item(){return current},get carrying(){return !!held},get selected(){return !!chosen&&visible(chosen)&&cam.position.distanceTo(where(chosen))<=chosen.range}}
 }
 const toys=installPlay()
 
