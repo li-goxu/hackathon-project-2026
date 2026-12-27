@@ -256,11 +256,12 @@ function installPlay(){let hotMusic;
  const e=held,o=e.o
  let {p,v}=shot()
  if(mode==='reset'){o.position.copy(e.spawn);o.rotation.set(0,0,0)}
+ else if(mode==='noodles'){o.visible=false;days.snack()}
  else if(mode==='eat'){o.visible=false;say('咔嚓！好甜。');tone(180,58,.13,.05)}
  else if(mode==='wardrobe'){o.visible=false;wardrobe.open=true;say('袜子放进衣柜了。')}
  else if(mode==='scallions'){o.visible=false;neighbours.deliver();chenSays('替我谢谢王姨，明早煮面正好用。')}
  else if(mode==='tea'){o.visible=false;remember('tea','你送来一罐茶叶');teaTime=2}
- else if(mode==='give'){o.visible=false;gift=true;peels.visible=true;remember('fruit','一个橘子，两人分着吃');tasks[7][0]='陈伯　「谢谢你的水果。面我多放了两个蛋，明天还来啊。」';tasks[10][0]='水果一人一半。明天，我也想给陈伯做顿饭。'}
+ else if(mode==='give'){o.visible=false;gift=true;peels.visible=true;remember('fruit','一个橘子，两人分着吃');tasks[10][0]='水果一人一半。明天，我也想给陈伯做顿饭。'}
  else if(mode==='place'){
  p=local(0,0,-.82)
  const [x,X,z,Z]=limits[room];p.x=T.MathUtils.clamp(p.x,x+.1,X-.1);p.z=T.MathUtils.clamp(p.z,z+.1,Z-.1)
@@ -278,7 +279,7 @@ function installPlay(){let hotMusic;
  for(let [a,min,max] of [['x',x,X],['z',z,Z],['y',0,2.9]]){
  if(p[a]<min+k||p[a]>max-k){p[a]=T.MathUtils.clamp(p[a],min+k,max-k);v[a]*=-.48}
  }
- if(!f.struck&&r===room&&v.length()>1&&bonds.impact(p,k)){f.struck=true;v.x*=-.28;v.z*=-.28;v.y=.45}
+ if(!f.struck&&r===room&&v.length()>1&&(days.hit(p,k)||bonds.impact(p,k))){f.struck=true;v.x*=-.28;v.z*=-.28;v.y=.45}
  if(r===1&&e.kind==='ball'){
  for(let item of rack){
  let a=item.o.position
@@ -367,7 +368,7 @@ function installPlay(){let hotMusic;
  const optional=!!current&&current.portal!==nextPassage();hold.classList.toggle('play',optional);ret.classList.toggle('play',optional)
  if(held&&!current?.always){
  hint.textContent='';tag.hidden=true;hold.hidden=true;ret.hidden=false
- bar.textContent=(faceNPC&&held.kind==='fruit'?'E 送给陈伯':'E 放下')+'　空格蓄力投出　X 归位'+(held.kind==='fruit'?'　F 吃掉':'')
+ bar.textContent=(faceNPC&&held.kind==='fruit'?'E 送给陈伯':'E 放下')+'　空格蓄力投出　X 归位'+(held.kind==='fruit'||stage===10&&held.kind==='noodles'?'　F 吃掉':'')
  return false}
  if(next){const text=current?label(current):tasks[stage][1];if(hold.textContent!=='E'+text)hold.innerHTML='<kbd>E</kbd>'+text}
  if(current){hint.textContent='';tag.hidden=true}
@@ -391,6 +392,7 @@ function installPlay(){let hotMusic;
  if(k==='KeyF'&&!held&&current?.bin===2){if(!e.repeat)bonds.search(bins[2]);return true}
  if(k==='KeyB'&&!held){spawnBall();if(held)say(room===1?'瞄准走廊尽头的球瓶　·　X 重摆':'试试投进废纸篓！空格蓄力，松开投出');return true}
  if(k==='KeyX'){if(held)releaseObject('reset');else if(room===1){resetRack();say('球瓶已摆好。B 拿球。')}return true}
+ if(stage===10&&held&&k==='KeyF'&&held.kind==='noodles'){releaseObject('noodles');return true}
  if(held&&k==='KeyF'&&held.kind==='fruit'){releaseObject('eat');return true}
  if(room===0&&cam.position.distanceTo(hotMusic.board.position)<2.65){
  if(k==='KeyZ'){hotMusic.demo();return true}

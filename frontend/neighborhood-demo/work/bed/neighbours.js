@@ -9,23 +9,26 @@ const neighbours=(()=>{
  const entry={x:2,z:-.58}
  let state='outside',clock=0,door=1
  let heldTime=0,met=false,knows=false,reported=false
- let chatGoal=null
+ let chatGoal=null,heardBlanket=false,askedBlanket=false
  function change(next){state=next;clock=0}
  function sayWang(t){
-  if(room!==1||lineActive(performance.now())||pendingReply)return false
-  sayLine(t,false,'','王姨：');heldTime=3;return true
+  if(room!==1&&!inside||lineActive(performance.now())||pendingReply)return false
+  sayLine(t,false,'','王姨：')
+  if(inside){subtitle.classList.add('reaction');subtitle.style.left='50%';subtitle.style.top='73%'}
+  heldTime=3;return true
  }
  function greet(){
   if(lineActive(performance.now())){notice('等她说完再聊吧。');return}
   modal('wang')
-  residentCard(1,met?'熟悉的邻居':'住在楼道那头',wangMood())
-  option(knows&&!reported?'聊聊收音机':'打个招呼',()=>{
+  residentCard(1,met?'熟悉的邻居':'刚认识的邻居',wangMood())
+  option(knows&&!reported?'聊聊收音机':met?'聊聊天':'打个招呼',()=>{
    if(knows&&!reported){reported=sayWang('小默，听陈伯说，是你把那台收音机调好的？')}
    else if(!met)bonds.change(1,'hello');else bonds.chat(1)
    met=true
   })
-  bonds.apologizeOption(1)
-  if(errand==='onions'&&phase==='approach'&&!toys.carrying&&gifts.onions.visible){
+  if(heardBlanket&&!askedBlanket)option('聊聊那条毯子',()=>{askedBlanket=sayWang('老陈跟我说，那天他睡着了，是你给他盖的毯子。你这孩子真细心。')})
+  days.options(1);bonds.apologizeOption(1);presents.menu(1)
+  if(!inside&&errand==='onions'&&phase==='approach'&&!toys.carrying&&gifts.onions.visible){
    option('我帮您把葱带给陈伯',()=>{
     const o=gifts.onions.clone()
     o.position.copy(wang.position);o.position.y=.22;scene.add(o);rooms[1].push(o)
@@ -37,7 +40,6 @@ const neighbours=(()=>{
   }
   if(annoyed>0)option('我去把声音调小点',()=>{sayWang('好，轻一点就成。');annoyed=4})
   option('我先回去了',()=>{})
-  social.querySelector('nav').insertAdjacentHTML('beforeend','<small>↑ ↓ 选择　E 确认　Esc 返回</small>')
   selectRow(0)
  }
  wang.position.set(2,0,-1.94)
@@ -50,6 +52,8 @@ const neighbours=(()=>{
    else notice('王姨在走廊。')
   },[2,1.45,-1.12])
  })
+ const guestTarget=new T.Group()
+ lifeBind(2,guestTarget,'王姨 · 打招呼',greet).highlight=[]
  const baseBlock=blocked
  blocked=(x,z)=>baseBlock(x,z)||room===1&&wang.visible&&near(wang,x,z,.4)&&!near(wang,cam.position.x,cam.position.z,.4)
  // Meetings reserve both actors. A fact is shared only after its line ends.
@@ -82,6 +86,7 @@ const neighbours=(()=>{
  function prepare(){
   if(stage!==10||!['idle','home'].includes(visit)||room===2||lifeTime<nextOut||phase)return false
   errand=!done.has('bowl')?'bowl':!done.has('onions')?'onions':!done.has('call')&&volumeIssue()?'call':''
+  if(!errand&&room===1)errand='gossip'
   if(!errand)return false
   if(errand==='call'){callTime=5;change('phone')}
   else change('approach')
@@ -95,11 +100,13 @@ const neighbours=(()=>{
   change('threshold')
  }
  function lines(){
+  if(errand==='gossip')return days.gossip()
   if(errand==='call')return [['王姨','老陈，刚才电话里我一句都没听清。'],['陈伯','哎，我给它调小点。','lower'],['王姨','这下听得清了。谢谢啊。']]
   if(errand==='onions')return [['王姨','自家种的葱，给你留了一把。'],['陈伯','正好，明早给小默煮面用。','gift']]
   const a=[['王姨','老陈，碗给你送回来了。','gift']]
   if(facts.has('radio')&&radio.on&&!knows)a.push(['王姨','哎，你这老家伙又响啦？'],['陈伯','嗯，对门小默给调好的。','know'])
   else a.push(['陈伯','谢谢啊，进来坐坐？'])
+  if(room===1){const talk=days.gossip();a.push(...(days.birthday()?talk:talk.slice(-2)))}
   return a
  }
  function speakNext(){
@@ -146,14 +153,16 @@ const neighbours=(()=>{
   }
   if(phase==='ready'){speakNext();return}
   if(phase!=='line'||(delay-=dt)>0)return
+  if(errand==='gossip'&&conversation[index][2]!=='know'&&index>=1&&room===1&&near(wang,cam.position.x,cam.position.z,1.35)&&index+1<conversation.length){conversation.length=index+1;conversation.push(['王姨','小默来啦，正说你呢。'])}
   const effect=conversation[index][2]
-  if(effect==='know'){
-   knows=true
+  if(effect==='blanket'&&!heardBlanket){heardBlanket=true;community.heard('covered')}
+  if(effect==='know'&&!knows){
+   knows=true;community.heard('radio')
    if(room===1&&near(wang,cam.position.x,cam.position.z,1.7)){
     conversation.push(['王姨','小默，正说你呢。手真巧！','introduced'])
    }
   }
-  if(effect==='introduced'){reported=true;met=true}
+  if(effect==='introduced')met=true
   if(effect==='lower'){radio.soft=true;done.add('call');annoyed=10}
   if(effect==='gift'){
    gifts[errand].visible=false;placed[errand].visible=true;done.add(errand)
@@ -171,8 +180,39 @@ const neighbours=(()=>{
   }
  }
 
+ // A birthday visit uses the same Wang mesh. Keep her corridor route while off screen.
+ let inside=false,leavingParty=false,partyTime=0,hallPose
+ const partyDoor=passages.find(p=>p.index===2)
+ function endParty(){
+  inside=false;leavingParty=false;partyTime=0
+  wang.position.copy(hallPose.p);wang.quaternion.copy(hallPose.q);wang.visible=hallPose.visible
+  guestTarget.removeFromParent();if(room!==1)wang.removeFromParent()
+  if(!doorOpen)partyDoor.pivot.rotation.y=0
+ }
+ function birthdayVisit(dt){
+  if(room!==2){if(inside)endParty();return false}
+  if(!inside){
+   if(!days.celebrating||days.napping||busy||modeUI||phase||entering||visitGoal()||!npc.visible||facts.has('partyVisit'))return false
+   if(Math.hypot(cam.position.x+1.48,cam.position.z-2.15)<.64)return false
+   hallPose={p:wang.position.clone(),q:wang.quaternion.clone(),visible:wang.visible}
+   inside=true;scene.add(guestTarget);guestTarget.add(wang);wang.visible=true;wang.position.set(-1.49,0,2.25);wang.rotation.y=PI;cue(0)
+  }
+  if(modeUI||busy)return true
+  partyTime+=dt
+  if(!days.celebrating||partyTime>50)leavingParty=true
+  const atDoor=wang.position.z>1.86
+  if(atDoor||leavingParty)partyDoor.pivot.rotation.y=1.35
+  else if(!doorOpen)partyDoor.pivot.rotation.y=0
+  const target=leavingParty?[-1.49,2.26]:[-1.11,.95]
+  if(leavingParty&&near(wang,...target,.11)){endParty();cue(0);return false}
+  if(!leavingParty&&!facts.has('partyVisit')&&near(wang,...target,.2)&&sayWang('老陈，生日快乐！小默，咱俩给他唱一段？'))facts.add('partyVisit')
+  heldTime=Math.max(0,heldTime-dt)
+  moveWang(dt,cam.position,false,false,false,heldTime>0,{id:'party',direct:true,x:target[0],z:target[1],speed:.73,clearance:.42,face:2.32})
+  expressWang(dt);dirty=true;return true
+ }
  function tick(dt){
   if(document.hidden||paused)return
+  if(birthdayVisit(dt))return
   if(room===1&&(state!=='home'||door>0))dirty=true
   if(modeUI==='wang'){
    moveWang(dt,player(),false,false,false,true)
@@ -219,7 +259,12 @@ const neighbours=(()=>{
   expressWang(dt);giftPose()
  }
  function wangMood(){return annoyed>0?'还有点介意刚才的声音':state==='plant'?'看看门口的花':'在附近走动'}
- return {tick,deliver(){placed.onions.visible=true;done.add('onions');bonds.change(1,'onions')},wang,pause(){heldTime=3},lowered(){if(annoyed>0||errand==='call'&&phase){annoyed=0;bonds.change(1,'soft')}},mood:wangMood,chenGoal:()=>visit==='meeting'?chatGoal:null,pairing:()=>visit==='meeting'&&modeUI!=='talk'}
+ function observe(){
+  return {state,errand,phase,knows,heardBlanket,annoyed:annoyed>0,topic:knows&&!reported||heardBlanket&&!askedBlanket,
+   offer:errand==='onions'&&phase==='approach'&&!toys.carrying&&gifts.onions.visible,
+   line:phase==='line'?conversation[index]:null}
+ }
+ return {tick,deliver(){placed.onions.visible=true;done.add('onions');bonds.change(1,'onions')},observe,get exchanged(){return done.has('bowl')||done.has('onions')},get inside(){return inside},wang,pause(){heldTime=3},lowered(){if(annoyed>0||errand==='call'&&phase){annoyed=0;bonds.change(1,'soft')}},mood:wangMood,chenGoal:()=>visit==='meeting'?chatGoal:null,pairing:()=>visit==='meeting'&&modeUI!=='talk'}
 })()
 
 // One physical chair; returning to the room never resets its position.
@@ -245,6 +290,7 @@ const guestSeat=(()=>{
  }
  function use(){
   if(pending){notice('陈伯正帮你留座。');return}
+  if(days.napping){notice('陈伯睡着了，别吵醒他。');return}
   if(!allowed()){notice('先把手里的事忙完吧。');return}
   if(target===0){move(1);return}
   if(place<.999)return
@@ -263,7 +309,7 @@ const guestSeat=(()=>{
  const pull={id:'留座',x:-.86,z:1.74,face:1.25,speed:.82}
  function goal(){
   if(room!==2||entering||visitGoal())return null
-  if((standing||settle>0)&&radio.on){
+  if((standing||settle>0)&&(radio.on||days.dining)){
    if(nearSpot(seat,.15)||nearSpot(back,.15)||npc.position.z<-.42&&Math.abs(npc.position.x-.45)<.13)return seat
    return back
   }
@@ -278,7 +324,7 @@ const guestSeat=(()=>{
    oldRoom=room
   }
   if(room!==2||busy||modeUI)return
-  if(allowed()&&facts.has('listened')&&!invited&&!quiet&&!standing&&!visitGoal()&&!entering&&teaTime<=0&&!lineActive(performance.now())){
+  if(allowed()&&!days.napping&&!days.dining&&!bonds.profile(0).hurt&&facts.has('listened')&&!invited&&!quiet&&!standing&&!visitGoal()&&!entering&&teaTime<=0&&!lineActive(performance.now())){
    pending=true;invited=true
   }
   if(pending){
@@ -287,6 +333,7 @@ const guestSeat=(()=>{
    else if(nearSpot(pull,.15)){
     gesture=.8;pending=false
     if(!target){target=1;impact()}else guestCup.visible=true
+    community.record('seat','上次一起听过戏，陈伯这回给你留了座。')
     if(neighbour.mood!=='有点怀念')chenSays('小默，赶巧了，刚开场。')
    }
   }
@@ -297,7 +344,7 @@ const guestSeat=(()=>{
   settle=Math.max(0,settle-dt)
   if(standing){
    settle=2;dirty=true
-   if(radio.on&&station(radio.freq)==='戏曲'&&seated>.9&&nearSpot(seat,.12)){
+   if(!days.dining&&radio.on&&station(radio.freq)==='戏曲'&&seated>.9&&nearSpot(seat,.12)){
     shared+=dt
     if(shared+1e-8>=6&&!facts.has('listened')){
      invited=true;neighbour.remember('listened','和小默坐在一起听了戏');facts.add('together')
@@ -311,5 +358,5 @@ const guestSeat=(()=>{
   if(['KeyE','KeyW','KeyA','KeyS','KeyD','Escape'].includes(e.code)&&!e.repeat)leave()
   return true
  }
- return {tick,key,goal,invite,rest(){quiet=true;pending=false},get sitting(){return !!standing}}
+ return {tick,key,goal,invite,dine(){pending=false;quiet=true;if(!target)move(1);notice('对准拉出的椅子，按 E 坐下吃面。')},rest(){quiet=true;pending=false},get reserving(){return pending},get sitting(){return !!standing}}
 })()

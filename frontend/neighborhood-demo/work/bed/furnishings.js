@@ -80,8 +80,6 @@ function addPassage(index,to,label,parts,center){
  }
  rooms[index]=rooms[index].filter(o=>!parts.includes(o))
  rooms[index].push(node)
- const dark=new T.MeshBasicMaterial({color:0x161009})
- B(dark,center.x,1.114,center.z+.065*s,1.08,2.228,.015,0,node)
  passages.push({index,to,label,node,pivot,center,s,moving})
 }
 addPassage(1,0,'进入 203 室',door203,new V(-2,1.34,1.22))

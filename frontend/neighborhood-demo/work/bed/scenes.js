@@ -47,6 +47,11 @@ function door(x,num,s,z=1.22*s){
  let t=new T.CanvasTexture(g.canvas);t.colorSpace=T.SRGBColorSpace
  obj(new T.PlaneGeometry(.27,.21),new T.MeshStandardMaterial({map:t}),x,1.64,z-.09*s).rotation.y=s>0?PI:0
  const panels=scene.children.slice(startIndex)
+ // Fixed inside the closed leaf, in front of the wall and skirting.
+ const backing=new T.Mesh(new T.PlaneGeometry(1.08,2.24),new T.MeshBasicMaterial({color:0x000000,side:T.DoubleSide,fog:false,toneMapped:false}))
+ backing.position.set(x,1.12,z-.045*s)
+ backing.name='doorBlackout'+num
+ scene.add(backing)
  if(num==='202'){
   wangPivot=new T.Group();wangPivot.position.set(1.46,0,-1.22);scene.add(wangPivot)
   panels.forEach((p,i)=>{if(![1,4,7].includes(i)){p.position.sub(wangPivot.position);wangPivot.add(p)}})

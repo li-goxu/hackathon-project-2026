@@ -55,21 +55,22 @@ function notice(text){
  ribbon.textContent=text;ribbon.style.opacity=1;clearTimeout(ribbonTimer)
  ribbonTimer=setTimeout(()=>ribbon.style.opacity=0,2700)
 }
-function remember(key,text){if(neighbour.remember(key,text)){if(['flower','fruit','tea','radio','box'].includes(key))bonds.change(0,key);else notice('陈伯记得  ·  '+text)}}
+function remember(key,text){if(neighbour.remember(key,text)){if(['flower','fruit','tea','radio','box'].includes(key))bonds.change(0,key);else if(!['covered','supper','birthday','laundry'].includes(key))notice('陈伯记得  ·  '+text)}}
 function chenSays(text){
  if(!npc.visible||pendingReply||lineActive(performance.now())||busy)return false
  subtitle.style.left='50%';subtitle.style.top='72%'
  sayLine(text,true);return true
 }
 function modal(name){
+ returnFromGifts=null;social.classList.remove('dialogue')
  keys.clear();drag=false;focusMove=null;deselect();modeUI=name
  document.body.classList.toggle('nearby',!!name);social.hidden=!name
  if(!name){social.replaceChildren();rowActions=[];social.style.display='none'}else social.style.display='block'
  dirty=true
 }
-function option(text,fn){
+function option(text,fn,stay=false){
  const button=document.createElement('button')
- button.textContent=text;button.onclick=()=>{modal('');fn()}
+ button.textContent=text;button.onclick=()=>{if(!stay)modal('');fn()}
  social.querySelector('nav').append(button);rowActions.push(button)
 }
 function selectRow(i){
@@ -83,13 +84,14 @@ function converse(){
  if(visiting()&&!facts.has('visit'))option('接过陈伯带来的东西',receiveVisit)
  if((stage===6||stage===7)&&room===2&&!toys.carrying)option(stage===6?'问问晚饭':'接过热面',continueStory)
  if(toys.carrying)option('送给陈伯 · '+toys.held.title,()=>toys.give())
+ days.options(0)
  if(facts.has('laundry')&&!facts.has('returned'))option('把衣服交给陈伯',()=>{if(chenSays('风这么大，还好有你惦记。谢谢小默。'))remember('returned','把晒好的衣服送回来了');else notice('等陈伯说完再把衣服给他吧。')})
- bonds.apologizeOption(0);option('聊聊天',()=>bonds.chat(0))
- if(room===2&&facts.has('tea')&&cups.visible)option('一起喝茶',()=>together('茶有点烫，慢慢喝。'))
- if(room===2&&facts.has('radio'))option('一起听戏',guestSeat.invite)
- if(room===2&&stage===10)option('想安静一会儿',()=>{guestSeat.rest();radio.on=false;radio.wait=undefined;chenSays('好，咱们歇一会儿。')})
- option('告别',()=>{if(!lineActive(performance.now()))sayLine('回头见，陈伯。',false)})
- social.querySelector('nav').insertAdjacentHTML('beforeend','<small>↑ ↓ 选择　E 确认　Esc 返回</small>')
+ bonds.apologizeOption(0);if(!days.napping)option('聊聊天',()=>bonds.chat(0))
+ presents.menu(0)
+ if(!bonds.profile(0).hurt&&!days.napping&&room===2&&(facts.has('tea')||facts.has('jasmine'))&&cups.visible)option('一起喝茶',()=>together('茶有点烫，慢慢喝。'))
+ if(!bonds.profile(0).hurt&&!days.napping&&!days.dining&&room===2&&facts.has('radio'))option('一起听戏',guestSeat.invite)
+ if(room===2&&stage===10&&!days.napping)option('想安静一会儿',()=>{guestSeat.rest();radio.on=false;radio.wait=undefined;chenSays('好，咱们歇一会儿。')})
+ option(days.napping?'轻轻离开':'告别',()=>{if(!days.napping&&!lineActive(performance.now()))sayLine('回头见，陈伯。',false)})
  selectRow(0)
 }
 function together(text){
@@ -99,6 +101,8 @@ function together(text){
 function panelInput(e){
  if(!modeUI||e.code==='KeyM')return false
  e.preventDefault()
+ if((modeUI==='talk'||modeUI==='wang')&&e.code==='KeyR'){flipJournal();return true}
+ if(e.code==='Escape'&&returnFromGifts){returnFromGifts();return true}
  if(modeUI==='radio'){
   if(e.code==='Escape')endDial(false)
   if(['ArrowRight','KeyD','ArrowUp'].includes(e.code))dialStep(.5)
@@ -220,7 +224,7 @@ function makeGift(x,y,z){
  B(0xe7dcb1,0,.07,0,.19,.14,.012,.003,note)
  for(let i=0;i<3;i++)B(0x80552c,0,.093-i*.025,.008,.116-i*.019,.004,.002,0,note)
  o.visible=false
- o.userData.reveal=()=>{o.visible=true;flower.visible=neighbour.gift==='flower';fruit.visible=neighbour.gift==='orange';note.visible=neighbour.gift==='note';dirty=true}
+ o.userData.reveal=()=>{o.visible=true;flower.visible=giftKind==='flower';fruit.visible=giftKind==='orange';note.visible=giftKind==='note';dirty=true}
  return o
 }
 lifeAdd(0,()=>{
@@ -259,7 +263,7 @@ lifeAdd(2,()=>{
   C(0xf2e3c7,d*.1,.046,0,.057,.092,.042,cups)
   C(0x97673a,d*.1,.094,0,.048,.004,.048,cups)
  }
- lifeBind(2,cups,'一起喝茶',()=>{if(npc.visible)together('茶有点烫，慢慢喝。')})
+ lifeBind(2,cups,'一起喝茶',()=>{if(days.napping||bonds.profile(0).hurt)return notice('让陈伯歇一会儿吧。');if(npc.visible)together('茶有点烫，慢慢喝。')})
  peels=cluster(1.09,.833,.25);peels.visible=false
  for(let i=0;i<4;i++)C(0xe88928,.055*cos(i*1.6),.008,.05*sin(i*1.6),.035,.009,.024,peels)
  kettle=cluster(-.56,1,-2)
@@ -296,7 +300,7 @@ function updateReturnProp(dt){
  returnProp.visible=inHand||offered
  if(!returnProp.visible){returnProp.removeFromParent();return}
  if(returnProp.parent!==scene)scene.add(returnProp)
- returnProp.children.forEach((o,i)=>o.visible=i===['flower','orange','note'].indexOf(neighbour.gift))
+ returnProp.children.forEach((o,i)=>o.visible=i===['flower','orange','note'].indexOf(giftKind))
  if(inHand){
   receiveTime-=dt
   returnProp.position.copy(local(.18,-.32,-.51));returnProp.quaternion.copy(cam.quaternion)
@@ -306,10 +310,11 @@ function updateReturnProp(dt){
  }
  dirty=true
 }
+let giftKind='orange'
 let visit='idle',visitTime=0,visitRoom=2,delivery=null
 function visiting(){return ['leaving','cross','knock'].includes(visit)}
 function giftText(){
- return {flower:'这枝花开得正好，小默，放在你书桌上吧。',orange:'小默，这袋橘子你拿着，别忘了吃。',note:'小默，趁热吃，碗明天再还。'}[neighbour.gift]
+ return {flower:'这枝花开得正好，小默，放在你书桌上吧。',orange:'买多了，帮陈伯吃几个。',note:'小默，趁热吃，碗明天再还。'}[giftKind]
 }
 function nextVisit(state){
  visit=state;visitTime=0
@@ -333,9 +338,10 @@ function syncResident(){
 }
 function takeGift(){
  if(delivery==='held'||delivery==='placed')return
+ const missed=delivery==='step'
  delivery='held';receiveTime=2.6;doorGift.visible=false;placeMark.visible=true
  remember('visit','陈伯特地来看你')
- notice(giftText()+'　·　回到 203，按 Q 找「摆好陈伯的心意」')
+ notice((missed?'纸条上写着：':'')+giftText()+'　·　回到 203，按 Q 找「摆好陈伯的心意」')
  dirty=true
 }
 function displayGift(){
@@ -350,15 +356,15 @@ function receiveVisit(){
 function leaveGift(){
  if(delivery)return
  doorGift.position.x=tasks[1][2]===1&&Math.hypot(parcel.position.x+1.24,parcel.position.z-.79)<.54?-2.76:-1.24
- doorGift.userData.reveal();delivery='step'
+ doorGift.userData.reveal();doorGift.children[2].visible=true;doorGift.children[2].position.x=.18;delivery='step'
  notice('门外安静了下来。去 203 门口看看吧。')
  nextVisit('return')
 }
 function visitTick(dt){
  if(room>=3)return
  if(!facts.has('meal')||busy||modeUI||document.hidden||lineActive(performance.now())||pendingReply)return
- if(visit==='idle'&&room!==2&&neighbour.roll(dt)){
-  nextVisit('leaving')
+ if(visit==='idle'&&room!==2&&!bonds.profile(0).hurt&&neighbour.roll(dt)){
+  giftKind=neighbour.gift==='flower'?'flower':'orange';nextVisit('leaving')
  }
  if(visit==='idle'||visit==='home')return
  visitTime+=dt
@@ -409,7 +415,7 @@ const jobs=[
 ]
 const lastDone=new Map()
 let dwell=4,jobIndex=0,workTime=0,jobAge=0,gesture=0,fridgeTime=0,blockTime=0,doing='',teaTime=0
-function activityLabel(){return visiting()?'上门看看':doing||((stage===6||stage===7)?'等你说话':'在附近走动')}
+function activityLabel(){return days.napping?'打盹':days.dining?'等你入座':visiting()?'上门看看':doing||((stage===6||stage===7)?'等你说话':'在附近走动')}
 function everydayGoal(dt){
  if(fridgeTime>=18)return {id:'fridge',x:-1.88,z:-1.11,speed:.8,face:-2.4}
  if(radio.wait<=0&&!radio.on&&facts.has('radio'))return {id:'switch',x:-1.76,z:.35,speed:.78,face:-PI/2}
@@ -470,7 +476,7 @@ function workPose(dt,goal,talking,oldX,oldZ){
  if(doing==='烧水'||doing==='泡茶'){kettle.rotation.z=.045*s;rustleJob()}
  else kettle.rotation.z=0
  toys.animateJob(doing,lifeTime)
- seated+=(1-Math.exp(-dt*4))*(((doing==='坐下歇脚'||doing==='同听')?1:0)-seated)
+ seated+=(1-Math.exp(-dt*4))*(((doing==='打盹'||doing==='坐下歇脚'||doing==='同听')?1:0)-seated)
  const activeJob=!!doing||gesture>0
  workBlend+=((activeJob?1:0)-workBlend)*(1-Math.exp(-dt*7))
  const lean=doing==='听戏'?.08+.065*sin(lifeTime*5):doing==='整理餐桌'?.34+.095*s:doing==='坐下歇脚'?.045:.18+.07*sin(lifeTime*2.1)
@@ -489,45 +495,117 @@ function workPose(dt,goal,talking,oldX,oldZ){
 let lastSteam=0
 function rustleJob(){if(lifeTime-lastSteam>.31){rustle(1100,.55,.09);lastSteam=lifeTime}}
 
-// The resident card is only mounted while choosing a conversation action.
+// One shared supply for both neighbours. Only a completed handoff consumes a gift.
+const presents=(()=>{
+ const items=[
+  {id:'jasmine',name:'茉莉花茶',who:0},
+  {id:'mandarin',name:'砂糖橘',who:0},
+  {id:'seeds',name:'凤仙花种',who:1},
+  {id:'cake',name:'桂花糕',who:1}
+ ]
+ const stock=new Set(items.map(x=>x.id))
+ const learned=[new Set(),new Set()],talks=[0,0]
+ function known(i,item){
+  return learned[i].has(item.id)
+ }
+ function hint(i){
+  if(talks[i]++%2)return
+  const next=items.find(g=>g.who===i&&!known(i,g))
+  if(next)return 'hint_'+next.id
+ }
+ function heard(i,key){
+  if(key.startsWith('hint_'))learned[i].add(key.slice(5))
+ }
+ function likes(i){
+  const names=items.filter(g=>g.who===i&&known(i,g)).map(g=>g.name)
+  if(!i&&facts.has('radio'))names.unshift('老唱段')
+  if(!i&&facts.has('tea')&&!learned[0].has('jasmine'))names.push('热茶')
+  if(!i&&facts.has('fruit')&&!learned[0].has('mandarin'))names.push('橘子')
+  if(i&&bonds.profile(1).seen.has('soft'))names.push('安静的楼道')
+  return names.join(' · ')||'还不清楚，聊聊看吧。'
+ }
+ function give(i,g){
+  if(!stock.has(g.id))return
+  if(busy||pendingReply||lineActive(performance.now())||(!i&&days.napping)){
+   notice('等一会儿再送吧，礼物还在包里。');return
+  }
+  stock.delete(g.id)
+  if(g.who===i)learned[i].add(g.id)
+  if(!i&&g.id==='jasmine'){neighbour.remember('jasmine','小默送来一包茉莉花茶');teaTime=2}
+  if(!i&&g.id==='mandarin')peels.visible=true
+  bonds.change(i,'give_'+g.id+(g.who===i?'_fav':''))
+  rustle(780,.3,.05);dirty=true
+ }
+ function menu(i){
+  if(!stock.size||!i&&days.napping)return
+  option('送礼物　·　'+stock.size,()=>{
+   const old=rowActions,idx=rowActions.findIndex(b=>b.textContent.startsWith('送礼物')),nav=social.querySelector('nav')
+   const back=()=>{
+    nav.replaceChildren(...old);rowActions=old;returnFromGifts=null
+    social.querySelector('.line b').textContent=bonds.profile(i).name
+    social.querySelector('.line span').textContent=opening
+    selectRow(idx)
+   }
+   const opening=social.querySelector('.line span').textContent
+   social.querySelector('.line b').textContent='陈默的背包'
+   social.querySelector('.line span').textContent='挑一份礼物送给'+bonds.profile(i).name+'。'
+   returnFromGifts=back;nav.replaceChildren();rowActions=[]
+   for(const g of items)if(stock.has(g.id))option(g.name+'　× 1',()=>give(i,g))
+   option('先不送了',back,true);selectRow(0)
+  },true)
+ }
+ return {menu,likes,hint,heard}
+})()
+
+let returnFromGifts=null
 function residentCard(i,relation,mood){
- const {total,last,hurt,seen}=bonds.profile(i)
- const likes=i?[['soft','安静的楼道'],['onions','邻里搭把手']]:[['radio','老唱段'],['tea','热茶'],['fruit','橘子']]
- const known=likes.filter(([key])=>seen.has(key)).map(x=>x[1])
- const memory=i?(seen.has('onions')?'你替王姨把葱带给陈伯':seen.has('soft')?'你帮忙调低了音量':seen.has('hello')?'在走廊打过招呼':'还没有一起做过什么事'):neighbour.messages[0]
- const greeting=hurt?'刚才的事……':i?'小默，有事找我呀？':total>=4?'小默，来坐坐吧。':'小默，怎么啦？'
- social.innerHTML=`<article class="file"><div class="identity"><span>${i?'202':'204'} 室</span>${i?'爽快 · 热心':'沉稳 · 念旧'}<h2>${i?'王姨':'陈伯'}</h2></div>
- <section><b>好感 <em>${total>0?'+':''}${total}</em></b>
- <div class="meter" title="中线为 0，左侧为负好感，右侧为正好感"><div style="margin-left:${total<0?Math.max(0,50+total*5):50}%;width:${Math.min(50,Math.abs(total)*5)}%;background:${total<0?"#d66a4d":"#20b589"}"></div></div>
- <small>${last?'上次 '+last:'从打声招呼开始'}</small></section>
- <section><b>此刻</b><div>${hurt?'还在意刚才的事':mood}</div>
- <b>发现的喜好</b><div class="likes">${known.join('　')||'还不了解'}</div></section>
- <section><b>和陈默的关系</b><div class="link">${relation}</div>
- <b>共同回忆</b><div>${memory||'还没有一起做过什么事'}</div></section></article>
- <div class="hello">${greeting}</div><nav class="choices"><small>想做什么？</small></nav>`
+ const {name,total,hurt}=bonds.profile(i)
+ const status=hurt?'有点别扭':total>=7?'彼此惦记':total>=4?'亲近的朋友':total>=1&&relation==='住在楼道那头'?'熟悉的邻居':relation
+ const peer=facts.has('partyVisit')?'多年老友':neighbours.exchanged?'常来往的邻居':'同楼邻居'
+ const greeting=!i&&days.asleep?'呼……':hurt?'刚才那事儿，我还得缓缓。':i?'小默，找王姨有事呀？':total>=4?'小默，来坐坐吧。':'小默，怎么啦？'
+ const roomName=i?'202 室':'204 室'
+ social.classList.add('dialogue')
+ social.innerHTML=`<div class="who">${name}<span>${roomName}　/　${status}</span></div>
+ <article class="journal" hidden>
+ <div class="cover"><small>二楼　 /　 ${roomName}</small><h2>${name}</h2>
+ <div>${i?'爽快 · 热心':'沉稳 · 念旧'}　 /　好感 ${total>0?'+':''}${total}</div>
+ <div>${hurt?'还在意刚才的事':mood}</div></div>
+ <div class="leaf"><b>喜欢的东西</b><div>${presents.likes(i)}</div>
+ <b>人际关系</b>
+ <div class="tie">陈默<span>${status}</span></div>
+ <div class="tie">${i?'陈伯':'王姨'}<span>${peer}</span></div></div></article>
+ <div class="line"><b>${name}</b><span>${greeting}</span></div><nav class="choices"></nav>
+ <div class="guide"><button class="flip"><kbd>R</kbd>邻里手记</button><span><kbd>↑ ↓</kbd>选择</span><span><kbd>E</kbd>确认</span><span><kbd>Esc</kbd>返回</span></div>`
+ social.querySelector('.flip').onclick=flipJournal
+}
+function flipJournal(){
+ const book=social.querySelector('.journal')
+ book.hidden=!book.hidden
+ social.querySelector('.who').hidden=!book.hidden
+ social.querySelector('.flip').innerHTML='<kbd>R</kbd>'+(book.hidden?'邻里手记':'收起手记')
 }
 style.textContent+=`
-#neighbour .file,#neighbour .choices,#neighbour .hello{box-sizing:border-box;font:500 clamp(13px,1.15vw,18px)/1.5 system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 8px 30px #241b1630;color:#23383a}
-#neighbour .file{background:#fff1cb;left:2.4vw;top:5vh;border:0;border-radius:1.3em;width:min(30vw,350px);padding:0 0 .65em;max-height:90vh;overflow:auto}
-#neighbour .file .identity{background:linear-gradient(125deg,#126c6b,#27968a);color:white;padding:.85em 1em;border-radius:0 0 45% 10% / 0 0 12% 6%}
-#neighbour .file .identity span{display:inline-block;background:#104f4d;color:#fff5c9;padding:.12em .65em;border-radius:2em;margin-right:.65em;font-weight:700}
-#neighbour .file h2{font:bold 2em/1.2 system-ui;text-align:center;color:white;margin:.2em auto 0}
-#neighbour .file section{background:#fffdf6;margin:.65em .65em 0;border-radius:.85em;padding:.65em .9em}
-#neighbour .file b{display:block;color:#46605b;margin-bottom:.18em}
-#neighbour .file div+b{margin-top:.6em}
-#neighbour .file em{float:right;color:#146a5a;font-style:normal}
-#neighbour .meter{background:#e6e6dd;position:relative;overflow:hidden;height:.65em;border-radius:1em;margin:.4em 0}
-#neighbour .meter div{background:#20b589;height:100%}
-#neighbour .meter:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #87948c}
-#neighbour .file small,#neighbour .choices small{font-size:.87em;color:#695f50;letter-spacing:0}
-#neighbour .likes,#neighbour .link{color:#904221;background:#ffe0bf;padding:.25em .6em;border-radius:.55em;font-weight:700}
-#neighbour .link{background:#fff0ac;color:#74531c}
-#neighbour .hello{position:absolute;top:7vh;left:50%;transform:translateX(-50%);width:max-content;max-width:32vw;background:#fffef8;border-radius:1.6em;padding:.7em 1.3em;color:#a34a22;font-weight:750;text-align:center}
-#neighbour .hello:after{content:"";position:absolute;top:99%;left:48%;border:.55em solid transparent;border-top-color:#fffef8}
-#neighbour .choices{background:#fff5dd;right:2.4vw;width:min(27vw,295px);border:0;border-radius:1.2em;padding:1em;top:52%;max-height:86vh}
-#neighbour .choices button{background:white;color:#23383a;border-radius:.8em;font-size:1em;font-weight:650;padding:.65em .8em;margin:.5em 0}
-#neighbour .choices button.chosen,#neighbour .choices button:hover{background:#116e68;color:white}
-#neighbour .choices button.chosen:after{content:"›";float:right}
-@media(max-height:580px){#neighbour .file,#neighbour .choices,#neighbour .hello{font-size:12px}#neighbour .file section{padding:.4em .7em;margin-top:.4em}#neighbour .file .identity{padding:.45em .8em}#neighbour .file h2{font-size:1.55em}}
-@media(max-aspect-ratio:4/5){#neighbour .file,#neighbour .choices{width:46vw;top:auto;bottom:3vh;max-height:59vh;transform:none}#neighbour .hello{max-width:80vw}}
+#neighbour.dialogue{--ink:#f7e9cd;--gold:#ffdb9c;--type:clamp(14px,1.44vw,23px);background:linear-gradient(0deg,#090a09fd,#100e0dbe 23%,transparent 50%),linear-gradient(180deg,#100e0c7a,transparent 28%);font-size:var(--type);text-shadow:0 2px 5px #171107}
+#neighbour.dialogue *{box-sizing:border-box}
+#neighbour.dialogue :is(.who,.journal)[hidden]{display:none}
+#neighbour .who{position:absolute;left:5vw;top:7vh;font:bold 1.62em SimSun,serif;letter-spacing:3px}
+#neighbour .who span{font:500 .55em "Microsoft YaHei",sans-serif;letter-spacing:1px;margin-left:1.15em;color:var(--ink)}
+#neighbour .line{position:absolute;bottom:18vh;left:5vw;max-width:52vw;font:1.45em/1.55 SimSun,serif}
+#neighbour .line b{display:block;color:var(--gold);font:600 .66em "Microsoft YaHei",sans-serif;letter-spacing:.23em;margin-bottom:.5em}
+#neighbour .choices{right:5vw;top:auto;bottom:13vh;transform:none;width:clamp(230px,28vw,440px);max-width:38vw;max-height:70vh;border:0;background:none;box-shadow:none;padding:0;border-radius:0;scrollbar-width:thin;scrollbar-color:#e7c89588 transparent}
+#neighbour .choices button{font-size:1em;color:#fff7e8de;line-height:1.35;margin:2px 0;background:linear-gradient(90deg,#0c0c0b70,transparent);border:0;border-left:2px solid #fff4;border-radius:0;padding:clamp(5px,1.18vh,14px) 1em;text-shadow:0 1px 4px #000}
+#neighbour .choices button:hover,#neighbour .choices button.chosen{background:linear-gradient(90deg,#5d5143bd,#29231c30);color:var(--gold);border-color:var(--gold);font-weight:650}
+#neighbour .guide{position:absolute;left:5vw;right:5vw;bottom:4vh;display:flex;align-items:center;justify-content:flex-end;gap:2vw;padding-top:2vh;border-top:1px solid #fff4;font-size:clamp(12px,1.1vw,18px)}
+#neighbour .guide button{display:inline-block;background:none;width:auto;margin:0;color:var(--ink);padding:0;border:none;font-size:inherit}
+#neighbour .guide kbd{display:inline-block;border:1px solid #f9ecd694;border-radius:3px;font:1em Arial;padding:2px 6px;margin-right:.55em}
+#neighbour .journal{width:min(31vw,365px);top:5vh;left:5vw;padding:0;max-height:60vh;overflow:auto;border:0;border-top:2px solid #d9c597;border-radius:0;text-shadow:none;background:#182520f5;box-shadow:0 8px 20px #120b072b;font:500 clamp(13px,1.15vw,19px)/1.65 "Microsoft YaHei",sans-serif}
+#neighbour .cover{padding:.9em 1.3em;color:#efe6cc}
+#neighbour .cover small{color:#decfa9;font-size:.92em}
+#neighbour .cover h2{font:bold 2em/1.2 SimSun,serif;letter-spacing:.14em;margin:.2em 0}
+#neighbour .leaf{padding:1em 1.3em 1.3em;color:#392d20;background:repeating-linear-gradient(#f1e7cd 0 calc(2em - 1px),#d9cfb7 calc(2em - 1px) 2em);font:1.07em/2 KaiTi,SimSun,serif}
+#neighbour .leaf b{display:block;color:#90492f;font-size:.9em;letter-spacing:.12em}
+#neighbour .leaf div+b{margin-top:.65em}
+#neighbour .tie{display:flex;justify-content:space-between;gap:.5em}
+@media(max-height:600px){#neighbour .journal{top:3vh;font-size:12px}#neighbour .cover,#neighbour .leaf{padding:.5em 1em}#neighbour .line{font-size:1.15em;bottom:15vh}#neighbour .cover h2{font-size:1.55em}}
+@media(max-aspect-ratio:1/1){#neighbour .journal{max-height:49vh;width:54vw}#neighbour .line{bottom:13vh;font-size:1.05em;max-width:43vw}#neighbour .choices{max-width:45vw;max-height:42vh}#neighbour .guide{gap:1.4vw;font-size:11px}#neighbour .guide kbd{margin-right:3px;padding:2px 3px}}
 `

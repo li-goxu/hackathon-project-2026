@@ -163,7 +163,7 @@ const tasks=[
  ['陈伯　「老伴以前爱听戏。这台老收音机，最近总没声儿。」','修好收音机',2,[-1.52,1.39,.59],[-2.48,1.07,.31]],
  ['旋钮松了，试试转一下……','调到有声音的地方',2,[-1.78,1.21,.52],[-2.346,.977,.459]],
  ['陈伯　「就是这个台。你吃过晚饭了吗？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
- ['陈伯　「给你留了碗面。明天放学，过来一起吃饭吧。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
+ ['陈伯　「又是泡面？少吃点泡面，不健康。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
  ['','',0,[],[]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
  ['我把明天的闹钟提前了十分钟。还要去还碗呢。','自由探索',0,[],[-2.62,.93,-.74]]
@@ -234,7 +234,7 @@ document.body.append(subtitle)
 style.textContent+='#words{position:fixed;pointer-events:none;transition:opacity .32s;transform:translate(-50%,-50%);max-width:min(86vw,740px);width:max-content;opacity:0;line-height:1.6;padding:4px 12px;border-radius:6px;background:#110e084d}body.clean #words{display:none}footer{min-height:100px}'
 let speechStart=0,speechDuration=1
 let timer,pendingReply=''
-const responses={1:tasks[2][0],3:'没事的陈伯。',6:'还没陈伯。',7:'谢谢陈伯。我走了陈伯。'}
+const responses={1:tasks[2][0],3:'没事的陈伯。',6:'我已经买了东西吃了。',7:{elder:'我这儿多煮了碗面，你带回去吃。以后想吃了，随时来找我。',reply:'……那，谢谢陈伯。'}}
 function lineActive(now){
  return now<lineUntil||!!voice&&now<voiceEnd
 }
@@ -268,7 +268,8 @@ function dreamIntro(){
 function advanceReply(now){
  if(pendingReply&&!lineActive(now)){
   if(pendingReply===tasks[2][0])spoken.add(2)
-  sayLine(pendingReply,false)
+  if(typeof pendingReply==='string')sayLine(pendingReply,false)
+  else sayLine(pendingReply.elder,true,pendingReply.reply)
  }
 }
 function hideLine(){
@@ -357,6 +358,7 @@ hold.onclick=start
 onblur=()=>keys.clear()
 
 onkeydown=e=>{
+ if(e.code==='F3'){e.preventDefault();if(!e.repeat&&!dreamActive&&!paused)community.toggle();return}
  if(modeUI&&e.repeat&&!['ArrowRight','ArrowLeft'].includes(e.code))return
  if(guestSeat.key(e)||panelInput(e))return
  if(e.repeat)return
@@ -371,6 +373,9 @@ onkeydown=e=>{
   return
  }
  if(e.code==="KeyX"&&carryingBox()){dropParcel();return}
+ if(stage===10&&!busy&&!modeUI&&!paused){
+  if(e.code==='KeyT'&&room===0){days.sleepUntil();return}
+ }
  if(toys.control(e))return
  if(stage===10&&e.code==='KeyN'&&e.shiftKey)location.reload()
  else if(e.code==='KeyE')start()
@@ -437,7 +442,7 @@ function living(now){
  if(voice&&now>voiceEnd)stopLine()
  advanceReply(now)
  if(voice&&!spoken.has(stage))dirty=true
- wardrobe.step(dt);toys.frame(dt);lifeTick(Math.min(.25,realDt));neighbours.tick(dt);bonds.tick();guestSeat.tick(Math.min(.25,realDt))
+ wardrobe.step(dt);toys.frame(dt);lifeTick(Math.min(.25,realDt));neighbours.tick(dt);bonds.tick();days.tick(Math.min(.25,realDt));guestSeat.tick(Math.min(.25,realDt))
  if(busy||!keys.size)stepPos.copy(cam.position)
  else if(stepPos.distanceTo(cam.position)>.54&&now-lastStep>220){
   stepPos.copy(cam.position);lastStep=now;footstep()
@@ -454,7 +459,7 @@ function living(now){
  const priorityJob=teaTime>0||fridgeTime>=18||radio.wait===0
  const seatGoal=guestSeat.goal(),meetingGoal=neighbours.chenGoal()
  const chat=(stage===6||stage===7)&&!priorityJob&&!seatGoal
- const talking=!guestSeat.sitting&&!neighbours.pairing()&&(modeUI==="talk"||dialogHold>0||subtitle.style.opacity==="1"||now<lineUntil||!!voice&&now<voiceEnd||chat&&(busy||cam.position.distanceTo(npc.position)<2.8))
+ const talking=!(days.napping&&seated>.8)&&!guestSeat.sitting&&!neighbours.pairing()&&(modeUI==="talk"||dialogHold>0||subtitle.style.opacity==="1"||now<lineUntil||!!voice&&now<voiceEnd||chat&&(busy||cam.position.distanceTo(npc.position)<2.8))
  let goal=null
  if(room===1){
   const following=carryingBox()||doorWalk
@@ -470,7 +475,9 @@ function living(now){
   goal=radioSpot
  }
  else if(stage<=3)goal={id:'wait',x:oldX,z:oldZ,direct:true}
- if(seatGoal)goal=seatGoal
+ const dayGoal=days.goal()
+ if(dayGoal)goal=dayGoal
+ else if(seatGoal)goal=seatGoal
  else if(meetingGoal)goal=meetingGoal
  else if(visitGoal())goal=visitGoal()
  else if(room===2&&!entering&&!talking&&!busy&&priorityJob)goal=everydayGoal(dt)||goal
@@ -491,6 +498,7 @@ function living(now){
  contactShadow.position.set(npc.position.x,.012,npc.position.z)
  dirty=true
  }
+ community.tick()
  if(!busy&&(stage===2||stage===3)){carry(now);dirty=true}
  requestAnimationFrame(living)
 }
@@ -632,7 +640,7 @@ ui.id='hud'
 ui.innerHTML='<div id="mission"><div id="chapter"></div><div id="goal"></div></div><canvas id="radar" width="360" height="360"></canvas><div id="tag"><i></i><b></b></div><div id="hint"></div>'
 document.body.append(ui)
 const panel=document.createElement('dialog')
-panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>鼠标拖动</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">重新开始</button>'
+panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>鼠标拖动</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>自由探索 · 卧室休息 <b>T</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">重新开始</button>'
 document.body.append(panel)
 style.textContent+=`
 body{background:#0c0c0a}
@@ -805,7 +813,7 @@ function installExpressions(npc,who,faceShift=0){
  function update(dt){
   time+=dt
   const phase=time-nextBlink
-  const blink=phase<0?0:phase<.075?smoothGate(0,.075,phase):1-smoothGate(.09,.22,phase)
+  const blink=who==='陈伯：'&&days.napping&&seated>.8?1:phase<0?0:phase<.075?smoothGate(0,.075,phase):1-smoothGate(.09,.22,phase)
   if(phase>.22)nextBlink=time+2.4+Math.random()*3.2
   const speaking=Number(subtitle.style.opacity)===1&&$('#speaker').textContent===who&&lineActive(performance.now())
   const engaged=who==='王姨：'?modeUI==='wang'||speaking:modeUI==='talk'||speaking||dialogHold>0||Number(subtitle.style.opacity)===1&&room===2
@@ -839,6 +847,8 @@ function installExpressions(npc,who,faceShift=0){
 const animateExpression=installExpressions(npc,'陈伯：')
 /* NEIGHBOURS */
 /* BONDS */
+/* DAYS */
+/* COMMUNITY */
 
 /* PERFORMANCE */
 focusTask()
