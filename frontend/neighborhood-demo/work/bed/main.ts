@@ -189,16 +189,47 @@ const paper=new T.CanvasTexture(calendar.canvas);paper.colorSpace=T.SRGBColorSpa
 obj(new T.PlaneGeometry(.36,.43),new T.MeshStandardMaterial({map:paper}),-1.38,1.39,-1.99).rotation.z=.045
 box(wood,-1.38,1.613,-1.98,.386,.018,.027)
 const clockCanvas=canvas(),clock=clockCanvas.canvas.getContext('2d')!
-clock.fillStyle='#f8f5e9';clock.fillRect(0,0,512,512);clock.translate(256,256)
-clock.strokeStyle='#4a4037';clock.lineWidth=6;clock.beginPath();clock.arc(0,0,238,0,PI*2);clock.stroke()
-clock.textAlign='center';clock.textBaseline='middle';clock.fillStyle='#332d29';clock.font='bold 39px Georgia'
-for(let n=1;n<=12;n++){let a=n*PI/6;clock.fillText(String(n),180*sin(a),-180*cos(a))}
-for(let n=0;n<60;n++){let a=n*PI/30,inner=n%5?214:202,outer=232;clock.lineWidth=n%5?2:5;clock.beginPath();clock.moveTo(inner*sin(a),-inner*cos(a));clock.lineTo(outer*sin(a),-outer*cos(a));clock.stroke()}
-clock.strokeStyle='#282623';clock.lineWidth=9;clock.lineCap='round';clock.beginPath();clock.moveTo(0,8);clock.lineTo(0,-167);clock.stroke();clock.lineWidth=12;clock.beginPath();clock.moveTo(0,8);clock.lineTo(0,126);clock.stroke()
-clock.fillStyle='#a95b39';clock.beginPath();clock.arc(0,0,15,0,PI*2);clock.fill();clock.lineCap='butt'
+const WORLD_DAY_MS=20*60*1000,WORLD_START_MINUTES=18*60,worldClockEpoch=performance.now()
+let clockStamp=-1
+const worldMinutes=(now:number)=>(WORLD_START_MINUTES+((now-worldClockEpoch)%WORLD_DAY_MS)/WORLD_DAY_MS*1440+1440)%1440
 const clockTexture=new T.CanvasTexture(clockCanvas.canvas);clockTexture.colorSpace=T.SRGBColorSpace
+function paintClock(minutes:number){
+ clock.setTransform(1,0,0,1,0,0);clock.clearRect(0,0,512,512);clock.fillStyle='#f8f5e9';clock.fillRect(0,0,512,512);clock.translate(256,256)
+ clock.strokeStyle='#4a4037';clock.lineWidth=6;clock.beginPath();clock.arc(0,0,238,0,PI*2);clock.stroke()
+ clock.textAlign='center';clock.textBaseline='middle';clock.fillStyle='#332d29';clock.font='bold 39px Georgia'
+ for(let n=1;n<=12;n++){let a=n*PI/6;clock.fillText(String(n),180*sin(a),-180*cos(a))}
+ for(let n=0;n<60;n++){let a=n*PI/30,inner=n%5?214:202,outer=232;clock.lineWidth=n%5?2:5;clock.beginPath();clock.moveTo(inner*sin(a),-inner*cos(a));clock.lineTo(outer*sin(a),-outer*cos(a));clock.stroke()}
+ const hour=(minutes/60)%12,minute=minutes%60
+ clock.strokeStyle='#282623';clock.lineCap='round';clock.lineWidth=12;clock.beginPath();clock.moveTo(0,8);clock.lineTo(112*sin(hour*PI/6),-112*cos(hour*PI/6));clock.stroke()
+ clock.lineWidth=8;clock.beginPath();clock.moveTo(0,8);clock.lineTo(174*sin(minute*PI/30),-174*cos(minute*PI/30));clock.stroke()
+ clock.fillStyle='#a95b39';clock.beginPath();clock.arc(0,0,15,0,PI*2);clock.fill();clock.lineCap='butt';clockTexture.needsUpdate=true
+}
 obj(new T.CircleGeometry(.3,80),new T.MeshStandardMaterial({map:clockTexture}),-.72,1.55,-1.985)
+const WORLD_DAY_MINUTES=1440
+function daylightAt(minutes:number){
+ const h=(((minutes%WORLD_DAY_MINUTES)+WORLD_DAY_MINUTES)%WORLD_DAY_MINUTES)/60
+ if(h<8||h>=19)return 0
+ if(h<17)return 1
+ return (19-h)/2
+}
+function formatWorldTime(minutes:number){
+ const h=Math.floor(minutes/60)%24,m=Math.floor(minutes%60)
+ return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')
+}
+function updateWorldLighting(minutes:number){
+ const daylight=daylightAt(minutes),dusk=daylight>0&&daylight<1
+ sun.intensity=.05+4.95*daylight
+ sun.color.setHex(daylight===0?0x5c6f98:dusk?0xd89173:0xffdda1)
+ bounce.intensity=.12+.54*daylight
+ bounce.color.setHex(daylight===0?0x52668d:dusk?0xf1c0a0:0xfff4df)
+ windowLight.intensity=1.5+4.5*daylight
+ windowLight.color.setHex(daylight===0?0x8e9cc2:dusk?0xffd3ad:0xffedd5)
+ scene.backgroundIntensity=.12+1.53*daylight
+ scene.environmentIntensity=.05+.24*daylight
+ $('#light').textContent=formatWorldTime(minutes)+' · '+(daylight===0?'夜晚':dusk?'黄昏':'白天')
+}
 obj(new T.TorusGeometry(.3,.018,12,80),brass,-.72,1.55,-1.975)
+paintClock(WORLD_START_MINUTES)
 for(let j=0;j<3;j++){
  const z=1.26+j*.16
  box(wood,1.82,1.6,z,.09,.086,.16)
@@ -232,7 +263,7 @@ scene.environmentRotation.y=1.85
 
 
 const $=(s:string)=>document.querySelector<HTMLElement>(s)!
-let yaw=0,pitch=0,dirty=true,cold=false,clean=false,drag=false
+let yaw=0,pitch=0,dirty=true,clean=false,drag=false
 function aim(x:number,y:number,z:number,target:T.Vector3,fov:number){
  cam.position.set(x,y,z);cam.lookAt(target);cam.rotation.reorder('YXZ');yaw=cam.rotation.y;pitch=cam.rotation.x;cam.fov=fov;cam.updateProjectionMatrix();dirty=true}
 function reset(){aim(-1.74,1.64,1.96,new V(.03,.56,-.69),48)}
@@ -251,14 +282,8 @@ function tidy(){
  $('#tidy').innerText=clean?'还原房间':'整理房间';dirty=true
 }
 neat.visible=false;$('#tidy').onclick=tidy
-function light(){
- cold=!cold;sun.intensity=cold?.38:5;sun.color.set(cold?0xcfe2ff:0xffdda1)
- bounce.color.set(cold?0xb3c9ef:0xfff4df);windowLight.color.set(cold?0xa6c9ff:0xffedd5)
- scene.backgroundIntensity=cold?.97:1.65;$('#light').innerText=cold?'清晨 · 切换午后':'午后 · 切换晨光';dirty=true
-}
-$('#light').onclick=light
 const keys=new Set<string>()
-onkeydown=e=>{keys.add(e.code);if(e.repeat)return;if(e.code==='KeyH')document.body.classList.toggle('clean');if(e.code==='KeyE')tidy();if(e.code==='KeyL')light();if(e.code==='KeyR')reset()}
+onkeydown=e=>{keys.add(e.code);if(e.repeat)return;if(e.code==='KeyH')document.body.classList.toggle('clean');if(e.code==='KeyE')tidy();if(e.code==='KeyR')reset()}
 onkeyup=e=>keys.delete(e.code);onblur=()=>keys.clear()
 view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);drag=true}
 view.onlostpointercapture=view.onpointerup=()=>drag=false
@@ -269,6 +294,7 @@ function blocked(x:number,z:number){return x< -2.81||x>1.54||z< -1.76||z>2.7||x>
 let last=performance.now(),loaded=false
 function frame(t:number){
  const dt=Math.min((t-last)/1000,.08);last=t
+ const minutes=worldMinutes(t);if(clockStamp<0||Math.abs(minutes-clockStamp)>.08){clockStamp=minutes;paintClock(minutes);updateWorldLighting(minutes);dirty=true}
  const k=(s:string)=>+keys.has(s),f=k('KeyW')-k('KeyS'),r=k('KeyD')-k('KeyA'),d=dt*1.7/Math.max(1,Math.hypot(f,r)),p=cam.position
  if(f||r){let x=p.x+d*(cos(yaw)*r-sin(yaw)*f),z=p.z-d*(sin(yaw)*r+cos(yaw)*f)
  if(!blocked(x,p.z))p.x=x;if(!blocked(p.x,z))p.z=z;dirty=true}
