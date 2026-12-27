@@ -20,7 +20,7 @@ let metInside=false,npcSteps=0,entering=false,doorWalk=false,doorOpen=0
 const entrySpot={id:'entry',x:-1.69,z:1.29,direct:true,speed:.85,clearance:.48}
 const radioSpot={id:'radio',x:-1.73,z:-.27,speed:.82,clearance:.5}
 const nearSpot=(spot,d)=>Math.hypot(npc.position.x-spot.x,npc.position.z-spot.z)<d
-function addRoom(n,fn){scene.clear();fn();rooms[n].push(...scene.children);scene.clear()}
+function addRoom(n,fn){scene.clear();fn();rooms[n].push(...scene.children);roomSwitchableLights[n].push(...scene.children.filter(o=>o instanceof T.PointLight&&o.userData.roomLightIntensity!==undefined));scene.clear()}
 function print(x,y,z,w,h,lines,color='#402b1d',paper='#f2dfb9'){
  let g=canvas(512);g.fillStyle=paper;g.fillRect(0,0,512,512);g.textAlign='center';g.fillStyle=color
  lines.forEach((l,i)=>{g.font='bold '+Math.min(330/lines.length,445/l.length)+'px sans-serif';g.fillText(l,256,(i+.72)*512/lines.length)})
@@ -37,7 +37,7 @@ addRoom(1,()=>{
  B(0x6b4127,0,.095,.205,.43,.012,.004,0,parcel)
 })
 addRoom(2,()=>{
- let fill=new T.PointLight(0xffead6,2.1,3);fill.position.set(-1.65,1.85,.65);scene.add(fill);ao(-.94,.012,-.56,1,.74);contactShadow=scene.children.at(-1)
+ let fill=new T.PointLight(0xffead6,2.1,3);fill.userData.roomLightIntensity=2.1;fill.position.set(-1.65,1.85,.65);scene.add(fill);ao(-.94,.012,-.56,1,.74);contactShadow=scene.children.at(-1)
  // wall calendar and sideboard
  B(pine,-2.63,.414,.52,.53,.82,1.48)
  B(wood,-2.61,.84,.52,.61,.055,1.57)
@@ -297,8 +297,8 @@ function updateSelection(){
 }
 function start(){
  if(paused)return
- if(focusMove){if(!active)return;focusMove=null}
- if(busy||!loaded||(!pick()&&!toys.carrying))return
+ if(focusMove){if(!active&&!toys.selected)return;focusMove=null}
+ if(busy||!loaded||(!pick()&&!toys.carrying&&!toys.selected))return
  audioOn()
  if(toys.interact()||stage===10)return
  if(stage===3&&!spoken.has(3)&&!pendingReply&&!lineActive(performance.now()))showNearby(true)

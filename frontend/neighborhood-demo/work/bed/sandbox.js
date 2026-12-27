@@ -45,7 +45,7 @@ function installPlay(){let hotMusic;
  b.textContent=label(e);b.append(em);list.append(b)
  b.onclick=()=>{opened=false;menu();chosen=e;const d=where(e).sub(cam.position),gap=Math.atan2(-d.x,-d.z)-yaw
  focusMove={at:performance.now(),yaw,pitch,gap:Math.atan2(sin(gap),cos(gap)),tilt:Math.atan2(d.y,Math.hypot(d.x,d.z))}
- say(label(e)+'　·　靠近后按 E',2100)}
+ say(label(e)+'　·　按 E 互动',2100)}
  }
  }
  $('#explore').onclick=()=>{if(!paused&&!busy){opened=!opened;menu()}}
@@ -143,8 +143,7 @@ function installPlay(){let hotMusic;
  const blinds=find(0,p=>Math.abs(p.x-1.745)<.001)
  let shut=true
  blinds.forEach(o=>o.rotation.z=-1.48)
- sun.intensity=.45
- bind(0,blinds,'转动百叶窗',()=>{shut=!shut;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;sun.intensity=5-4.55*(shut?u:1-u)})},[1.74,1.93,-.67],3.1)
+ bind(0,blinds,'转动百叶窗',()=>{shut=!shut;const start=windowTransmission,target=shut ? .38 : 1;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;windowTransmission=start+(target-start)*u;updateWorldLighting(worldMinutes(performance.now()))})},[1.74,1.93,-.67],3.1)
  const cal=find(0,p=>Math.abs(p.x+1.38)<.002&&p.z<-1.96)
  bind(0,cal,'翻看日历',()=>say('4 月 10 日　·　给爸妈打电话。下面又补了一行：别忘了自己吃饭。',4500),[-1.38,1.39,-1.99],3)
  bind(0,find(0,p=>p.x< -2.9&&p.y>1.3&&p.y<1.8&&p.z<-.1),'看留言板',()=>say('隔壁陈伯留的字：木琴从左往右数，先试试 1、3、5。'),[-2.92,1.47,-1.08])
@@ -322,6 +321,7 @@ function installPlay(){let hotMusic;
  dirty=true
  }
  function interact(){
+ if(chosen&&visible(chosen)&&cam.position.distanceTo(where(chosen))<=chosen.range)current=chosen
  if(current?.wardrobe&&held?.kind==='sock'){releaseObject('wardrobe');return true}
  if(current?.always&&held)releaseObject("reset")
  if(held){
@@ -390,8 +390,22 @@ function installPlay(){let hotMusic;
  tone(173,88,.25,.033)
  },[-2.17,1.21,2.36],2.5)
  closet.highlight=wardrobe.handles;closet.always=true;closet.wardrobe=true
+ const bedroomLamp=bind(0,roomLampSwitch,()=>roomLampOn?'关掉房间灯':'打开房间灯',toggleRoomLamp,[-.96,1.2,2.46],3.2)
+ bedroomLamp.highlight=[roomSwitchLever];bedroomLamp.always=true
+ roomSwitchSystems.forEach((system,room)=>{
+ if(!system)return
+ let on=true
+ const roomName=room===1?'走廊':room===2?'陈伯家':'房间'
+ const item=bind(room,system.root,()=>on?'关掉'+roomName+'的灯':'打开'+roomName+'的灯',()=>{
+  on=!on
+  for(const light of roomSwitchableLights[room])light.intensity=on?light.userData.roomLightIntensity:0
+  system.bulbMaterial.emissiveIntensity=on?1.5:.025;system.lever.position.y=on?.026:-.026
+  say(roomName+'的灯已'+(on?'打开':'关闭'));dirty=true
+ },[system.root.position.x,1.2,system.root.position.z],3.2)
+ item.highlight=[system.lever];item.always=true
+ })
  panel.querySelector('p').textContent='抱纸箱时 X 原地放下，瞄准后 E 再抱起。金色是主线，薄荷绿是可选互动。Q 选择附近物件，B 拿球，空格蓄力松开投出，E 放下，X 归位。卧室木琴可用 Z 和数字键，厨房水果可按 F 吃掉。'
- return {before,check,selection,interact,frame,control,get item(){return current},get carrying(){return !!held}}
+ return {before,check,selection,interact,frame,control,get item(){return current},get carrying(){return !!held},get selected(){return !!chosen&&visible(chosen)&&cam.position.distanceTo(where(chosen))<=chosen.range}}
 }
 const toys=installPlay()
 
