@@ -137,7 +137,7 @@ function installPlay(){let hotMusic;
  bind(0,keysBoard,'木琴接龙',demo,[-.96,.105,2.58])
  hotMusic={demo,music,board:keysBoard}
  })
- const blanketInteraction=bind(0,blanketObjects,'铺平被子',()=>say(flattenBlanket()?'你把被子抻平了。':'被子已经铺平了。'),[0,.72,-.82],3.2)
+ const blanketInteraction=bind(0,blanketObjects,'铺平被子',()=>say((blanketInteraction.made=true,flattenBlanket())?'你把被子抻平了。':'被子已经铺平了。'),[0,.72,-.82],3.2)
  blanketInteraction.always=true
  for(const o of paperScrapGroups){const item=movable(0,o,'纸团',.06,'trash');item.always=true}
  for(const o of paperCupGroups){const item=movable(0,o,'纸罐',.09,'trash');item.always=true}
@@ -432,7 +432,7 @@ function installPlay(){let hotMusic;
    if(Math.floor(t*10)%5===0)rustle(1200,.13,.025)
   }else if(watered){watered=false;can.position.set(.56,1.001,-1.96);can.rotation.z=0}
  }
- return {explore(){opened=!opened;menu()},before,check,selection,interact,frame,control,bind,movable,add:addRoom,give,animateJob,
+ return {get bedMade(){return blanketInteraction.made},makeBed(){flattenBlanket();blanketInteraction.made=true},explore(){opened=!opened;menu()},before,check,selection,interact,frame,control,bind,movable,add:addRoom,give,animateJob,
  get held(){return held},get fridgeOpen(){return fridgeState},closeFridge(){if(fridgeState)fridgeJob.run()},get item(){return current},get carrying(){return !!held}}
 }
 const toys=installPlay()

@@ -6,6 +6,8 @@ await p.goto(require('url').pathToFileURL(process.cwd()+'/../../outputs/home.htm
 const sleep=n=>p.waitForTimeout(n),key=k=>p.keyboard.press(k)
 async function checkDream(skip=false){
  await p.waitForSelector('#wait',{state:'hidden',timeout:60000})
+ await p.locator('#spring-new').click()
+ if(await p.isVisible('#spring-yes'))await p.locator('#spring-yes').click()
  const dream=p.locator('body[data-stage="dream"] #dream')
  await dream.waitFor({state:'visible',timeout:60000})
  assert.match((await dream.innerText()).replace(/\s/g,''),/妈妈.*我和你爸不在你身边，要好好照顾自己。/)

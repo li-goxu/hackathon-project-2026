@@ -334,6 +334,7 @@ function updateSelection(){
  dirty=true
 }
 function start(){
+ if(spring.blocked||spring.scripted)return
  if(paused||modeUI)return
  if(focusMove){if(!active)return;focusMove=null}
  if(busy||!loaded||(!pick()&&!toys.carrying))return
@@ -358,6 +359,7 @@ hold.onclick=start
 onblur=()=>keys.clear()
 
 onkeydown=e=>{
+ if(spring.key(e))return
  if(e.code==='F3'){e.preventDefault();if(!e.repeat&&!dreamActive&&!paused)community.toggle();return}
  if(modeUI&&e.repeat&&!['ArrowRight','ArrowLeft'].includes(e.code))return
  if(guestSeat.key(e)||panelInput(e))return
@@ -438,7 +440,7 @@ let previous=performance.now()
 const clamp01=x=>Math.min(1,Math.max(0,x))
 function living(now){
  let realDt=Math.max(0,(now-previous)/1000),dt=Math.min(.085,realDt);previous=now
- if(paused){requestAnimationFrame(living);return}
+ if(paused||spring.blocked){requestAnimationFrame(living);return}
  if(voice&&now>voiceEnd)stopLine()
  advanceReply(now)
  if(voice&&!spoken.has(stage))dirty=true
@@ -498,7 +500,7 @@ function living(now){
  contactShadow.position.set(npc.position.x,.012,npc.position.z)
  dirty=true
  }
- community.tick()
+ spring.tick(Math.min(.25,realDt));community.tick()
  if(!busy&&(stage===2||stage===3)){carry(now);dirty=true}
  requestAnimationFrame(living)
 }
@@ -640,7 +642,7 @@ ui.id='hud'
 ui.innerHTML='<div id="mission"><div id="chapter"></div><div id="goal"></div></div><canvas id="radar" width="360" height="360"></canvas><div id="tag"><i></i><b></b></div><div id="hint"></div>'
 document.body.append(ui)
 const panel=document.createElement('dialog')
-panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>鼠标拖动</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>自由探索 · 卧室休息 <b>T</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">重新开始</button>'
+panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>鼠标拖动</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>自由探索 · 卧室休息 <b>T</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">返回主菜单</button>'
 document.body.append(panel)
 style.textContent+=`
 body{background:#0c0c0a}
@@ -728,12 +730,12 @@ function help(){
  else{panel.close();speechStart+=performance.now()-pauseAt;if(voice){voiceEnd+=performance.now()-pauseAt;speechEngine.resume()}lineUntil+=performance.now()-pauseAt;if(subtitle.style.opacity==='1')timer=setTimeout(hideLine,3100);if(!muted)sound?.resume();dirty=true}
 }
 $('#resume').onclick=help
-$('#restart').onclick=()=>location.reload()
+$('#restart').onclick=()=>{spring.save();location.reload()}
 panel.oncancel=e=>{e.preventDefault();help()}
 const startDrag=view.onpointerdown
-view.onpointerdown=e=>{if(!busy&&!paused&&!modeUI){audioOn();focusMove=null;startDrag(e)}}
+view.onpointerdown=e=>{if(!spring.blocked&&!busy&&!paused&&!modeUI){audioOn();focusMove=null;startDrag(e)}}
 const wheel=view.onwheel
-view.onwheel=e=>{if(!busy&&!paused&&!modeUI)wheel(e)}
+view.onwheel=e=>{if(!spring.blocked&&!busy&&!paused&&!modeUI)wheel(e)}
 function placeMeal(now){
  if(tray.parent!==scene)scene.add(tray)
  tray.visible=true;tray.userData.foreground=true
@@ -849,10 +851,11 @@ const animateExpression=installExpressions(npc,'陈伯：')
 /* BONDS */
 /* DAYS */
 /* COMMUNITY */
+/* SPRING */
 
 /* PERFORMANCE */
 focusTask()
-dreamIntro()
+spring.boot()
 const draw=renderer.render.bind(renderer)
 renderer.render=(world,camera)=>{if(world===scene&&camera===cam)updateSelection();return draw(world,camera)}
 }

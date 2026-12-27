@@ -127,7 +127,7 @@ const days=(()=>{
   for(let [i,f] of [392,392,440,392,523,494].entries())tone(f,f,.2,.04,i*.25)
  }
  const evening=()=>hour>=17&&hour<21
- const birthday=()=>day===2&&!facts.has('birthday')
+ const birthday=()=>day===2&&(!spring.running||hour>=15)&&!facts.has('birthday')
  function options(i){
   if(stage!==10)return
   if(i){
@@ -176,7 +176,7 @@ const days=(()=>{
   timeLabel='第 '+day+' 天　'+pad(Math.floor(hour))+':'+pad(Math.floor(minutes%60/5)*5)+(weather?'　雨':night?'　夜':'')
   const label=timeLabel+(room===0?'　T 休息':'')
   if(clock.textContent!==label)clock.textContent=label
-  if(day===2&&hour>=8&&hour<22)once('party',()=>{
+  if(day===2&&hour>=(spring.running?15:8)&&hour<22)once('party',()=>{
    party=props.cake.visible=true;notice('王姨捎了蛋糕来。今天是陈伯的生日。')
   })
   if(day>2||day===2&&hour>=22)party=props.cake.visible=false
@@ -185,11 +185,11 @@ const days=(()=>{
    if(room!==2){wake();dinner=false;ate=0}
    return
   }
-  if(!quiet())return
+  if(!quiet()||spring.scripted)return
   if(thanks){thanks=false;chenSays('毯子是你盖的吧？醒来的时候，腿上暖烘烘的。');return}
   if(!nap&&!angry(0)&&sick&&!props.porridge.visible){care();return}
   if(!dinner&&(!evening()||finished===day))props.extra.visible=false
-  if(!angry(0)&&evening()&&finished!==day&&inviteDay!==day&&!guestSeat.sitting&&!nap){
+  if(!(spring.running&&day>=3&&!facts.has("invitedMeal")&&(facts.has("supper")||facts.has("covered")||facts.has("listened")))&&!spring.inviting&&!angry(0)&&evening()&&finished!==day&&inviteDay!==day&&!guestSeat.sitting&&!nap){
    inviteDay=day
    if(supperCount){props.extra.visible=true;community.record('place','陈伯记得你来吃过饭，今天提前摆好了你的碗筷。')}
    chenSays(supperCount?'小默，老位置，碗筷都给你摆好了。':'锅里还有面，留下来一起吃？');return
@@ -198,7 +198,7 @@ const days=(()=>{
    ate+=dt
    if(ate>=5){
     dinner=false;ate=0;finished=day;supperCount++;awake=0;props.extra.visible=false
-    remember('supper','坐在一起吃了顿晚饭');bonds.change(0,'supper')
+    remember('supper','坐在一起吃了顿晚饭');bonds.change(0,'supper');spring.shared()
    }
   }
   if(!nap&&!neighbours.inside&&!angry(0)&&!dinner&&!guestSeat.sitting&&napDay!==day&&((hour>=13&&hour<15)||(finished===day&&hour<20&&evening()))){
@@ -224,6 +224,13 @@ const days=(()=>{
   return [['王姨','对门那孩子，最近怎么样？'],story,['王姨','一个人住，也没人给他做饭。'],['陈伯','明天再多煮一碗。']]
  }
  return {tick,goal,hit,options,snack,ill,gossip,wake,sleepUntil,birthday,
+  get hour(){return hour},reserve(){props.extra.visible=true;setDay=day;inviteDay=day},
+  snapshot(){return {minutes,supperCount,napDay,finished,lateMeals,thanks,party,sick,seen:[...seen]}},
+  restore(s){
+   ({minutes,supperCount,napDay,finished,lateMeals,thanks,party,sick}=s)
+   day=1+Math.floor(minutes/1440);hour=minutes%1440/60;props.cake.visible=party
+   for(const k of s.seen)seen.add(k)
+  },
   get timeLabel(){return timeLabel},get needsBlanket(){return nap&&!covered},
   get inviting(){return evening()&&inviteDay===day&&finished!==day&&!dinner&&!guestSeat.sitting&&home()},
   get celebrating(){return party&&day===2&&hour>=8&&hour<22},get napping(){return nap},get asleep(){return nap&&seated>.8},get dining(){return dinner},get day(){return day}}

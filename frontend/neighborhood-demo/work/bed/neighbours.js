@@ -27,7 +27,7 @@ const neighbours=(()=>{
    met=true
   })
   if(heardBlanket&&!askedBlanket)option('聊聊那条毯子',()=>{askedBlanket=sayWang('老陈跟我说，那天他睡着了，是你给他盖的毯子。你这孩子真细心。')})
-  days.options(1);bonds.apologizeOption(1);presents.menu(1)
+  spring.options(1);days.options(1);bonds.apologizeOption(1);presents.menu(1)
   if(!inside&&errand==='onions'&&phase==='approach'&&!toys.carrying&&gifts.onions.visible){
    option('我帮您把葱带给陈伯',()=>{
     const o=gifts.onions.clone()
@@ -84,6 +84,7 @@ const neighbours=(()=>{
  })
  function volumeIssue(){return radio.on&&!radio.soft}
  function prepare(){
+  if(spring.holdPair)return false
   if(stage!==10||!['idle','home'].includes(visit)||room===2||lifeTime<nextOut||phase)return false
   errand=!done.has('bowl')?'bowl':!done.has('onions')?'onions':!done.has('call')&&volumeIssue()?'call':''
   if(!errand&&room===1)errand='gossip'
@@ -97,7 +98,7 @@ const neighbours=(()=>{
   if(visit==='meeting')nextVisit('return')
   if(visit==='answering'){visit=facts.has('coming')?'home':'idle';syncResident()}
   phase='';delay=0;chatGoal=null;nextOut=lifeTime+24+Math.random()*15
-  change('threshold')
+  change(spring.running&&errand==='bowl'?'plant':'threshold')
  }
  function lines(){
   if(errand==='gossip')return days.gossip()
@@ -212,6 +213,7 @@ const neighbours=(()=>{
  }
  function tick(dt){
   if(document.hidden||paused)return
+  if(!busy&&!modeUI&&!phase&&!inside&&spring.wangRoutine(dt,wang,moveWang,expressWang,change))return
   if(birthdayVisit(dt))return
   if(room===1&&(state!=='home'||door>0))dirty=true
   if(modeUI==='wang'){
@@ -238,6 +240,9 @@ const neighbours=(()=>{
    if(near(wang,2,-.47,.09)&&!prepare())change(Math.random()<.65?'plant':'pass')
   }else if(state==='plant'){
    x=3.16;z=-.31;angle=PI
+   if(spring.running&&room===1&&days.day>=2&&!facts.has('seedHint')&&!spring.seeded&&near(wang,cam.position.x,cam.position.z,2.6)&&sayWang('这儿有个空盆。要是有包凤仙花种，正好种上。')){
+    facts.add('seedHint');presents.heard(1,'hint_seeds');heldTime=5;clock=0
+   }
    if(clock>6&&!prepare())change(Math.random()<.5?'pass':'threshold')
   }else if(state==='pass'){
    x=1.02;z=-.35;angle=-PI/2
@@ -264,7 +269,15 @@ const neighbours=(()=>{
    offer:errand==='onions'&&phase==='approach'&&!toys.carrying&&gifts.onions.visible,
    line:phase==='line'?conversation[index]:null}
  }
- return {tick,deliver(){placed.onions.visible=true;done.add('onions');bonds.change(1,'onions')},observe,get exchanged(){return done.has('bowl')||done.has('onions')},get inside(){return inside},wang,pause(){heldTime=3},lowered(){if(annoyed>0||errand==='call'&&phase){annoyed=0;bonds.change(1,'soft')}},mood:wangMood,chenGoal:()=>visit==='meeting'?chatGoal:null,pairing:()=>visit==='meeting'&&modeUI!=='talk'}
+ return {tick,deliver(){placed.onions.visible=true;done.add('onions');bonds.change(1,'onions')},observe,
+  snapshot(){return {knows,met,reported,heardBlanket,askedBlanket,done:[...done]}},
+  restore(s){({knows,met,reported,heardBlanket,askedBlanket}=s);for(const k of s.done){done.add(k);if(placed[k])placed[k].visible=true}},
+  prepareDemo(){
+   visit='meeting';visitRoom=1;syncResident();npc.position.set(-1.91,.005,-.63);npc.rotation.y=1.42;state='approach';phase='join';errand='bowl';clock=0;chatGoal=meeting
+   wang.position.set(-.95,.01,-.29);wang.rotation.y=-1.93;wang.visible=true;heldTime=0;gifts.bowl.visible=true
+  },
+  prepareGift(){change('plant');wang.visible=true;wang.position.set(2.7,0,-.24);wang.rotation.y=-1;nextOut=lifeTime+60;heldTime=8},
+  get exchanged(){return done.has('bowl')||done.has('onions')},get inside(){return inside},wang,pause(){heldTime=3},lowered(){if(annoyed>0||errand==='call'&&phase){annoyed=0;bonds.change(1,'soft')}},mood:wangMood,chenGoal:()=>visit==='meeting'?chatGoal:null,pairing:()=>visit==='meeting'&&modeUI!=='talk'}
 })()
 
 // One physical chair; returning to the room never resets its position.

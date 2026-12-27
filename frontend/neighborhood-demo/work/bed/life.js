@@ -81,7 +81,8 @@ function selectRow(i){
 function converse(){
  modal('talk');rowActions=[]
  residentCard(0,neighbour.relation,neighbour.mood+' · '+activityLabel())
- if(visiting()&&!facts.has('visit'))option('接过陈伯带来的东西',receiveVisit)
+ spring.options(0)
+ if(!spring.inviting&&visiting()&&!facts.has('visit'))option('接过陈伯带来的东西',receiveVisit)
  if((stage===6||stage===7)&&room===2&&!toys.carrying)option(stage===6?'问问晚饭':'接过热面',continueStory)
  if(toys.carrying)option('送给陈伯 · '+toys.held.title,()=>toys.give())
  days.options(0)
@@ -296,7 +297,7 @@ returnProp.traverse(o=>{o.castShadow=false})
 let receiveTime=0
 function updateReturnProp(dt){
  const inHand=delivery==='held'&&!toys.carrying&&!busy&&!modeUI&&receiveTime>0
- const offered=visiting()&&!delivery&&npc.visible
+ const offered=!spring.inviting&&visiting()&&!delivery&&npc.visible
  returnProp.visible=inHand||offered
  if(!returnProp.visible){returnProp.removeFromParent();return}
  if(returnProp.parent!==scene)scene.add(returnProp)
@@ -363,14 +364,14 @@ function leaveGift(){
 function visitTick(dt){
  if(room>=3)return
  if(!facts.has('meal')||busy||modeUI||document.hidden||lineActive(performance.now())||pendingReply)return
- if(visit==='idle'&&room!==2&&!bonds.profile(0).hurt&&neighbour.roll(dt)){
+ if(!spring.inviting&&visit==='idle'&&room!==2&&!bonds.profile(0).hurt&&neighbour.roll(dt)){
   giftKind=neighbour.gift==='flower'?'flower':'orange';nextVisit('leaving')
  }
  if(visit==='idle'||visit==='home')return
  visitTime+=dt
  if(visit==='leaving'&&nearSpot(exitGoal,.1))nextVisit('cross')
  else if(visit==='cross'&&(nearSpot(crossGoal,.12)||room===1&&visitTime>3&&cam.position.distanceTo(npc.position)<1.9))nextVisit('knock')
- else if(visit==='knock'&&visitTime>=10)leaveGift()
+ else if(visit==='knock'&&visitTime>=10&&!spring.inviting)leaveGift()
  else if(visit==='return'&&(nearSpot(returnGoal,.1)||npc.position.z<-.66&&Math.abs(npc.position.x+2)<.46))nextVisit('home')
 }
 const exitGoal={id:'out',x:-1.47,z:2,speed:.89}
@@ -390,6 +391,7 @@ function visitGoal(){
  }
 }
 function doorArrived(){
+ spring.arrive()
  syncResident()
  if(room===1&&visit==='knock')notice('陈伯在门边等你　·　对准陈伯按 E')
  if(room===1&&delivery==='step')notice('203 门口有陈伯留下的东西　·　按 Q 查看')
@@ -529,7 +531,7 @@ const presents=(()=>{
   if(busy||pendingReply||lineActive(performance.now())||(!i&&days.napping)){
    notice('等一会儿再送吧，礼物还在包里。');return
   }
-  stock.delete(g.id)
+  stock.delete(g.id);spring.handoff(i,g.id)
   if(g.who===i)learned[i].add(g.id)
   if(!i&&g.id==='jasmine'){neighbour.remember('jasmine','小默送来一包茉莉花茶');teaTime=2}
   if(!i&&g.id==='mandarin')peels.visible=true
@@ -554,7 +556,9 @@ const presents=(()=>{
    option('先不送了',back,true);selectRow(0)
   },true)
  }
- return {menu,likes,hint,heard}
+ return {menu,likes,hint,heard,
+  snapshot(){return {stock:[...stock],learned:learned.map(s=>[...s])}},
+  restore(s){stock.clear();for(const id of s.stock)stock.add(id);s.learned.forEach((a,i)=>learned[i]=new Set(a))}}
 })()
 
 let returnFromGifts=null

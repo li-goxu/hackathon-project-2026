@@ -77,16 +77,53 @@ console.log('PASS supper, rain, rest, birthday, nap, blanket, porridge, pot, gos
 console.log('PASS shared listening, return seat, social memory, bowl, scallions, volume')
 
 `
-const script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'))
+const springTests=process.argv.includes('--spring')
+const checks=play.split('stage=6;')[0].replace('sec*30','sec*12').replace('1000/30','1000/12')+`
+spring.start(scenario);wakeDream();advance(.25)
+if(scenario==='new'){
+ stage=10;metInside=true;facts.add('meal');facts.add('radio');radio.on=true;radio.freq=97;focusTask(true)
+ days.setTime(1920);advance(.3);assert(facts.has('morningVoice'))
+ go(1);doorArrived();assert.equal(visit,'meeting')
+ advance(38);assert(neighbours.observe().knows)
+ go(0);doorArrived();days.setTime(3960);advance(2)
+ assert(!spring.inviting);assert(!facts.has('flowerLeft'))
+ assert(spring.save());console.log('PASS day rollover, morning meeting, no unearned gifts or invitation')
+}else{
+if(scenario===5){cancelDialogue();presents.give(1,{id:'seeds',who:1})}
+advance(scenario===4?35:scenario===7?26:scenario>=4?16:1)
+assert.equal(stage,[0,0,1,4,10,10,10,10,10][scenario]);assert.equal(room,[0,0,1,2,1,1,2,0,0][scenario])
+if(scenario===4)assert(neighbours.observe().knows)
+if(scenario===5)assert.equal(spring.snapshot().story.planted,2)
+if(scenario===6)assert(days.napping)
+if(scenario===7)assert(facts.has('flowerLeft'))
+if(scenario===8){
+ assert(spring.inviting);go(1);doorArrived();aim(-2.2,1.54,.54,new V(-1.59,1,.69),65);advance(20)
+ assert(facts.has('invitedMeal'));assert(days.props.extra.visible)
+ spring.shared();assert(facts.has('springEnd'));console.log('PASS special invitation')
+}
+assert(!spring.save());console.log('PASS demo',scenario)
+}
+
+`
+const script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>')).replace('spring.boot()',springTests?'':'dreamIntro()')
+ .replace('return {boot,key,save','return {start,snapshot,boot,key,save')
+ .replace('return {menu,likes','return {give,menu,likes')
  .replace(/exports.assets = \{ "street":[^\n]+/,'exports.assets = {};')
  .replace('new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })','{domElement:mock(),shadowMap:{},render:noop,setDrawingBufferSize:noop}')
  .replace('new T.TextureLoader()','{load:()=>new T.Texture()}')
  .replace('return {tick,goal,hit,options','return {props,wish,cover,setTime:m=>minutes=m,tick,goal,hit,options')
  .replace('return {tick,key,goal,invite','return {sit,tick,key,goal,invite')
- .replace('return {explore(){','return {physics,explore(){')
+ .replace('return {get bedMade','return {physics,get bedMade')
  .replace('return {tick,deliver()','return {greet,testBlanket(){errand="gossip";state="approach";phase="ready";conversation=days.gossip();index=1;heldTime=dialogHold=0},report:()=>({done:Array.from(done),knows,state,phase}),tick,deliver()')
- .replace('const draw=renderer.render.bind(renderer)',()=> 'loaded=true;muted=true;wakeDream();requestAnimationFrame(frame);'+play+'\nthrow new Error("TEST_DONE");')
+ .replace('const draw=renderer.render.bind(renderer)',()=> 'loaded=true;muted=true;wakeDream();requestAnimationFrame(frame);'+(springTests?checks:play)+'\nthrow new Error("TEST_DONE");')
 if(!script.includes('TEST_DONE')||!script.includes('report:()=>'))throw Error('Missing integration hook')
+const compiled=new vm.Script(shim+'\n'+script)
+const scenarios=springTests?['new',4,6,1,2,3,5,8,7]:[0]
+for(const scenario of scenarios){
+ if(springTests&&process.argv[3]&&String(scenario)!==process.argv[3])continue
+global.gc?.()
 let passed=false
-try{vm.runInNewContext(shim+'\n'+script,{Buffer,console,assert:require('node:assert/strict'),TextDecoder,TextEncoder,URL,Blob,structuredClone},{timeout:60000})}catch(e){if(e.message!=='TEST_DONE')throw e;passed=true}
+try{compiled.runInNewContext({scenario,localStorage:{setItem(){},getItem(){return null}},Buffer,console,assert:require('node:assert/strict'),TextDecoder,TextEncoder,URL,Blob,structuredClone},{timeout:120000})}catch(e){if(e.message!=='TEST_DONE')throw e;passed=true}
 if(!passed)throw Error('Scene test never ran')
+
+}
