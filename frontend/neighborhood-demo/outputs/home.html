@@ -76573,7 +76573,10 @@ function addRoomLamp(room,w,x,z,switchZ){
  let bulbMaterial=new T.MeshStandardMaterial({color:0xffe6ad,emissive:0xffc56f,emissiveIntensity:1.5,roughness:.28})
  const fixture=new T.Group();fixture.position.set(x,2.82,z);scene.add(fixture)
  C(metal,0,.04,0,.14,.04,.14,fixture);C(shade,0,-.01,0,.24,.08,.16,fixture);C(bulbMaterial,0,-.085,0,.13,.035,.13,fixture)
- const root=new T.Group();root.position.set(-w/2+.055,1.2,switchZ);root.rotation.y=-Math.PI/2;scene.add(root)
+ const root=new T.Group()
+ if(room===1){root.position.set(0,1.2,1.2325);root.rotation.y=0}
+ else{root.position.set(-w/2+.055,1.2,switchZ);root.rotation.y=-Math.PI/2}
+ scene.add(root)
  B(0x55473a,0,0,0,.14,.19,.035,.009,root);B(0xe3d6bd,0,0,-.021,.105,.15,.015,.006,root)
  B(0x594f43,0,0,-.031,.05,.087,.008,.003,root)
  const lever=B(0xc49b66,0,-.026,-.04,.043,.058,.016,.006,root)
