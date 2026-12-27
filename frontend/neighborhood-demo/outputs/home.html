@@ -1,6 +1,6 @@
-<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>留一截春天 · 203 室</title>
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>看见彼此 · 203 室</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#251f19;color:#fff6de;font:14px/1.55 system-ui;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:22px 3vw;pointer-events:none;text-shadow:0 1px 5px #1118}header{top:0;background:linear-gradient(#140f0b85,transparent)}footer{bottom:0;background:linear-gradient(transparent,#140f0ba6);font-size:13px}button{background:#231c1777;color:inherit;border:1px solid #fff5;border-radius:24px;padding:9px 17px;cursor:pointer;pointer-events:auto;margin-left:7px;font:inherit}button:hover{background:#fff5de;color:#31281c}#light{display:inline-block;background:#231c1777;border:1px solid #fff5;border-radius:24px;padding:9px 17px;margin-left:7px}strong{font:22px Georgia,serif;letter-spacing:3px}small{margin-left:15px;letter-spacing:3px}body.clean header,body.clean footer{display:none}#wait{position:fixed;inset:0;background:#2d241d;display:grid;place-items:center;letter-spacing:.4em} @media(max-width:710px){footer span,small{display:none}button{font-size:12px;padding:7px 10px}}</style>
-<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><span id=light>18:00 · 黄昏</span><button id=tidy hidden>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在做梦…</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
+<body><header><div><strong>203</strong> / <small>看见彼此</small></div><div><span id=light>18:00 · 黄昏</span><button id=tidy hidden>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在做梦…</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
@@ -77519,7 +77519,7 @@ ui.id='hud'
 ui.innerHTML='<div id="mission"><div id="chapter"></div><div id="goal"></div></div><canvas id="radar" width="360" height="360"></canvas><div id="tag"><i></i><b></b></div><div id="hint"></div>'
 document.body.append(ui)
 const panel=document.createElement('dialog')
-panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>移动鼠标</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>对准床休息 <b>E</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">返回主菜单</button>'
+panel.innerHTML='<small>看见彼此　 /　 操作</small><h2>看见彼此</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>移动鼠标</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>对准床休息 <b>E</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">返回主菜单</button>'
 document.body.append(panel)
 style.textContent+=`
 body{background:#0c0c0a}
@@ -79607,35 +79607,37 @@ const guestSeat=(()=>{
  let pending=false,actionTime=0
  const allowed=()=>room===2&&[6,7,10].includes(stage)&&!busy&&!toys.carrying
  function move(to){
-  if(!allowed()||standing||pending)return
-  target=to;impact()
+  if(!allowed()||standing)return
+  pending=false;target=to;impact()
  }
  function sit(){
-  if(!allowed()||place<.999||target!==1)return
+  if(!allowed()||target!==1)return
+  if(place<.999){place=1;guestChair.position.copy(chairTable);dirty=true}
+  pending=false
   standing={p:cam.position.clone(),yaw,pitch}
   keys.clear();drag=false;focusMove=null;deselect()
   aim(.45,1.14,1.32,new V(.35,1.12,-.38),75)
-  notice('E 起身　·　移动鼠标看看四周')
+  notice('E / WASD / Esc 起身　·　移动鼠标看看四周')
  }
  function leave(){
   if(!standing)return
   cam.position.copy(standing.p);yaw=standing.yaw;pitch=standing.pitch
-  stepPos.copy(cam.position);keys.clear();standing=null;shared=0;dirty=true
+  stepPos.copy(cam.position);keys.clear();drag=false;focusMove=null;standing=null;shared=0;pending=false;dirty=true
  }
  function use(){
-  if(pending){notice('陈伯正帮你留座。');return}
   if(days.napping){notice('陈伯睡着了，别吵醒他。');return}
   if(!allowed()){notice('先把手里的事忙完吧。');return}
-  if(target===0){move(1);return}
-  if(place<.999)return
-  modal('seat');social.innerHTML='<nav><small>餐桌旁</small></nav>'
+  pending=false
+  if(target===0){move(1);notice('椅子已拉到桌边，再按 E 坐下。');return}
+  if(place<.999){place=1;guestChair.position.copy(chairTable);dirty=true}
+  modal('seat');rowActions=[];social.innerHTML='<nav><small>餐桌旁</small></nav>'
   option('坐一会儿',sit);option('把椅子推回墙边',()=>move(0));option('算了',()=>{});selectRow(0)
  }
- lifeBind(2,guestChair,()=>target?'坐下或推回椅子':'把椅子拉到桌边',use,null,2.85)
+ lifeBind(2,guestChair,()=>target?'坐下或推回椅子':'把椅子拉到桌边',use,null,2.85).always=true
  function invite(){
+  pending=false
   if(!radio.on){radio.freq=97;radio.on=true;stationSound()}
-  if(target===0)move(1)
-  notice('把椅子拉好后，对准椅子按 E 坐下。')
+  notice(target?'收音机开着戏曲台，对准桌边椅子按 E 坐下一起听。':'收音机开着戏曲台，去把靠墙的椅子按 E 拉过来坐吧。')
  }
  // The ring route ends behind the chair. Only the last step goes off the ring.
  const back={id:'behind',x:.45,z:-1.05,face:0,speed:.82}
@@ -79658,19 +79660,6 @@ const guestSeat=(()=>{
    oldRoom=room
   }
   if(room!==2||busy||modeUI)return
-  if(allowed()&&!days.napping&&!days.dining&&!bonds.profile(0).hurt&&facts.has('listened')&&!invited&&!quiet&&!standing&&!visitGoal()&&!entering&&teaTime<=0&&!lineActive(performance.now())){
-   pending=true;invited=true
-  }
-  if(pending){
-   actionTime+=dt
-   if(actionTime>14)pending=false
-   else if(nearSpot(pull,.15)){
-    gesture=.8;pending=false
-    if(!target){target=1;impact()}else guestCup.visible=true
-    community.record('seat','上次一起听过戏，陈伯这回给你留了座。')
-    if(neighbour.mood!=='有点怀念')chenSays('小默，赶巧了，刚开场。')
-   }
-  }
   if(place!==target){
    place+=Math.sign(target-place)*Math.min(Math.abs(target-place),dt*.86)
    guestChair.position.lerpVectors(chairWall,chairTable,smooth(place));dirty=true
@@ -79689,7 +79678,11 @@ const guestSeat=(()=>{
  }
  function key(e){
   if(!standing)return false
-  if(['KeyE','KeyW','KeyA','KeyS','KeyD','Escape'].includes(e.code)&&!e.repeat)leave()
+  if(['KeyE','KeyW','KeyA','KeyS','KeyD','Escape'].includes(e.code)){
+   if(!e.repeat)leave()
+   return true
+  }
+  if(['Tab','F2','F3','F4','F6','KeyM','KeyH'].includes(e.code))return false
   return true
  }
  return {tick,key,goal,invite,dine(){pending=false;quiet=true;if(!target)move(1);notice('对准拉出的椅子，按 E 坐下吃面。')},rest(){quiet=true;pending=false},get reserving(){return pending},get sitting(){return !!standing}}
@@ -80860,7 +80853,7 @@ const spring=(()=>{
  }
  function shared(){
   if(!running||!facts.has('invitedMeal')||facts.has('springEnd'))return
-  facts.add('springEnd');title('留一截春天','从一个人的泡面，到两个人的晚饭。',7)
+  facts.add('springEnd');title('看见彼此','从一个人的泡面，到两个人的晚饭。',7)
  }
  function tick(dt){
   if(!running||document.hidden)return
@@ -81022,7 +81015,7 @@ const spring=(()=>{
   if(running)suspend(true)
   menu=page;mouseLook.sync();front.hidden=false;keys.clear();drag=false;document.body.classList.add('front')
   const saved=read()
-  front.innerHTML='<div><small>二楼　 /　 203 室</small><h1>'+({main:'留一截春天',demo:'演示选段',settings:'游戏设置',confirm:'重新开始？'})[page]+'</h1><section></section><p></p></div>'
+  front.innerHTML='<div><small>二楼　 /　 203 室</small><h1>'+({main:'看见彼此',demo:'演示选段',settings:'游戏设置',confirm:'重新开始？'})[page]+'</h1><section></section><p></p></div>'
   function item(id,label,fn){
    const b=document.createElement('button');b.id='spring-'+id;b.textContent=label;b.onclick=e=>{fn();if(e.isTrusted&&running&&!menu&&!dreamActive)mouseLook.request()};front.querySelector('section').append(b)
   }

@@ -155,7 +155,7 @@ const spring=(()=>{
  }
  function shared(){
   if(!running||!facts.has('invitedMeal')||facts.has('springEnd'))return
-  facts.add('springEnd');title('留一截春天','从一个人的泡面，到两个人的晚饭。',7)
+  facts.add('springEnd');title('看见彼此','从一个人的泡面，到两个人的晚饭。',7)
  }
  function tick(dt){
   if(!running||document.hidden)return
@@ -317,7 +317,7 @@ const spring=(()=>{
   if(running)suspend(true)
   menu=page;mouseLook.sync();front.hidden=false;keys.clear();drag=false;document.body.classList.add('front')
   const saved=read()
-  front.innerHTML='<div><small>二楼　 /　 203 室</small><h1>'+({main:'留一截春天',demo:'演示选段',settings:'游戏设置',confirm:'重新开始？'})[page]+'</h1><section></section><p></p></div>'
+  front.innerHTML='<div><small>二楼　 /　 203 室</small><h1>'+({main:'看见彼此',demo:'演示选段',settings:'游戏设置',confirm:'重新开始？'})[page]+'</h1><section></section><p></p></div>'
   function item(id,label,fn){
    const b=document.createElement('button');b.id='spring-'+id;b.textContent=label;b.onclick=e=>{fn();if(e.isTrusted&&running&&!menu&&!dreamActive)mouseLook.request()};front.querySelector('section').append(b)
   }

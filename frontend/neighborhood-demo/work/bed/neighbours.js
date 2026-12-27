@@ -294,35 +294,37 @@ const guestSeat=(()=>{
  let pending=false,actionTime=0
  const allowed=()=>room===2&&[6,7,10].includes(stage)&&!busy&&!toys.carrying
  function move(to){
-  if(!allowed()||standing||pending)return
-  target=to;impact()
+  if(!allowed()||standing)return
+  pending=false;target=to;impact()
  }
  function sit(){
-  if(!allowed()||place<.999||target!==1)return
+  if(!allowed()||target!==1)return
+  if(place<.999){place=1;guestChair.position.copy(chairTable);dirty=true}
+  pending=false
   standing={p:cam.position.clone(),yaw,pitch}
   keys.clear();drag=false;focusMove=null;deselect()
   aim(.45,1.14,1.32,new V(.35,1.12,-.38),75)
-  notice('E 起身　·　移动鼠标看看四周')
+  notice('E / WASD / Esc 起身　·　移动鼠标看看四周')
  }
  function leave(){
   if(!standing)return
   cam.position.copy(standing.p);yaw=standing.yaw;pitch=standing.pitch
-  stepPos.copy(cam.position);keys.clear();standing=null;shared=0;dirty=true
+  stepPos.copy(cam.position);keys.clear();drag=false;focusMove=null;standing=null;shared=0;pending=false;dirty=true
  }
  function use(){
-  if(pending){notice('陈伯正帮你留座。');return}
   if(days.napping){notice('陈伯睡着了，别吵醒他。');return}
   if(!allowed()){notice('先把手里的事忙完吧。');return}
-  if(target===0){move(1);return}
-  if(place<.999)return
-  modal('seat');social.innerHTML='<nav><small>餐桌旁</small></nav>'
+  pending=false
+  if(target===0){move(1);notice('椅子已拉到桌边，再按 E 坐下。');return}
+  if(place<.999){place=1;guestChair.position.copy(chairTable);dirty=true}
+  modal('seat');rowActions=[];social.innerHTML='<nav><small>餐桌旁</small></nav>'
   option('坐一会儿',sit);option('把椅子推回墙边',()=>move(0));option('算了',()=>{});selectRow(0)
  }
- lifeBind(2,guestChair,()=>target?'坐下或推回椅子':'把椅子拉到桌边',use,null,2.85)
+ lifeBind(2,guestChair,()=>target?'坐下或推回椅子':'把椅子拉到桌边',use,null,2.85).always=true
  function invite(){
+  pending=false
   if(!radio.on){radio.freq=97;radio.on=true;stationSound()}
-  if(target===0)move(1)
-  notice('把椅子拉好后，对准椅子按 E 坐下。')
+  notice(target?'收音机开着戏曲台，对准桌边椅子按 E 坐下一起听。':'收音机开着戏曲台，去把靠墙的椅子按 E 拉过来坐吧。')
  }
  // The ring route ends behind the chair. Only the last step goes off the ring.
  const back={id:'behind',x:.45,z:-1.05,face:0,speed:.82}
@@ -345,19 +347,6 @@ const guestSeat=(()=>{
    oldRoom=room
   }
   if(room!==2||busy||modeUI)return
-  if(allowed()&&!days.napping&&!days.dining&&!bonds.profile(0).hurt&&facts.has('listened')&&!invited&&!quiet&&!standing&&!visitGoal()&&!entering&&teaTime<=0&&!lineActive(performance.now())){
-   pending=true;invited=true
-  }
-  if(pending){
-   actionTime+=dt
-   if(actionTime>14)pending=false
-   else if(nearSpot(pull,.15)){
-    gesture=.8;pending=false
-    if(!target){target=1;impact()}else guestCup.visible=true
-    community.record('seat','上次一起听过戏，陈伯这回给你留了座。')
-    if(neighbour.mood!=='有点怀念')chenSays('小默，赶巧了，刚开场。')
-   }
-  }
   if(place!==target){
    place+=Math.sign(target-place)*Math.min(Math.abs(target-place),dt*.86)
    guestChair.position.lerpVectors(chairWall,chairTable,smooth(place));dirty=true
@@ -376,7 +365,11 @@ const guestSeat=(()=>{
  }
  function key(e){
   if(!standing)return false
-  if(['KeyE','KeyW','KeyA','KeyS','KeyD','Escape'].includes(e.code)&&!e.repeat)leave()
+  if(['KeyE','KeyW','KeyA','KeyS','KeyD','Escape'].includes(e.code)){
+   if(!e.repeat)leave()
+   return true
+  }
+  if(['Tab','F2','F3','F4','F6','KeyM','KeyH'].includes(e.code))return false
   return true
  }
  return {tick,key,goal,invite,dine(){pending=false;quiet=true;if(!target)move(1);notice('对准拉出的椅子，按 E 坐下吃面。')},rest(){quiet=true;pending=false},get reserving(){return pending},get sitting(){return !!standing}}

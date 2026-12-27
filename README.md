@@ -1,4 +1,4 @@
-# 留一截春天 · 一碗热面（2026 π客松参赛作品）
+# 看见彼此（原名：留一截春天 · 一碗热面）—— 2026 π客松参赛作品
 
 > **赛题主题**：「我爱你」  
 > **作品类型**：纯前端零后端写实 3D 第一人称邻里生活叙事游戏（Three.js + Poly Haven CC0 PBR + 活态社区模拟系统）
@@ -33,7 +33,7 @@
 主项目位于 **[frontend/neighborhood-demo/](frontend/neighborhood-demo/)**（详见 [frontend/neighborhood-demo/README.md](frontend/neighborhood-demo/README.md)）：
 
 ```text
-├── frontend/neighborhood-demo/    # 【主参赛作品】《留一截春天 · 一碗热面》完整源码与单文件成品
+├── frontend/neighborhood-demo/    # 【主参赛作品】《看见彼此》完整源码与单文件成品
 │   ├── outputs/home.html          # 直接双击运行的游戏成品（内嵌全部 PBR 纹理、角色与音频）
 │   ├── work/bed/                  # 模块化源码（days.js / life.js / bonds.js / thoughts.js / first-meal.js / spring.js / game.js / sandbox.js / main.ts 等）
 │   └── README.md                  # 完整玩法、架构与自动化测试说明

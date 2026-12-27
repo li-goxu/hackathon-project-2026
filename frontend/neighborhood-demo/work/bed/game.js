@@ -652,7 +652,7 @@ ui.id='hud'
 ui.innerHTML='<div id="mission"><div id="chapter"></div><div id="goal"></div></div><canvas id="radar" width="360" height="360"></canvas><div id="tag"><i></i><b></b></div><div id="hint"></div>'
 document.body.append(ui)
 const panel=document.createElement('dialog')
-panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>移动鼠标</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>对准床休息 <b>E</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">返回主菜单</button>'
+panel.innerHTML='<small>看见彼此　 /　 操作</small><h2>看见彼此</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>移动鼠标</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>对准床休息 <b>E</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">返回主菜单</button>'
 document.body.append(panel)
 style.textContent+=`
 body{background:#0c0c0a}
