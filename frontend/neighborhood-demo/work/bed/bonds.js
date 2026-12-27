@@ -66,13 +66,14 @@ const bonds=(()=>{
   return false
  }
  function chat(i){
+  mo.connect(i)
   const a=people[i]
   speak(i,a.hurt?'cool':a.thanks.shift()||presents.hint(i)||(a.total>=4?'close':'chat'))
  }
  function apologizeOption(i){
   if(people[i].hurt)option('为刚才的事道歉',()=>{
    if(lineActive(performance.now())||pendingReply){notice('等对方说完吧。');return}
-   sayLine(pick(i,'sorry'),false);change(i,'apology')
+   sayLine(pick(i,'sorry'),false);change(i,'apology');mo.connect(i);mo.feel('把那句对不起说出口，心里好受多了。')
   })
  }
  return {tick,impact,witness,change,chat,apologizeOption,

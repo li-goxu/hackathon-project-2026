@@ -49,7 +49,7 @@ assert(days.dining);advance(2);guestSeat.sit();assert(guestSeat.sitting);advance
 key('Escape');cancelDialogue();setHour(1220);assert(days.props.wash1.visible)
 setHour(1245);assert.equal(days.props.fuse,undefined);assert(days.props.wash1.visible)
 setHour(1270);assert(facts.has('dry'))
-go(0);focusTask(true);key('KeyT');choose('睡到早晨八点');days.tick(.05);assert.equal(days.day,2)
+go(0);focusTask(true);key('KeyT');assert(!modeUI);aimPoint([-1.28,1.5,-.64],new V(0,.7,-.82));key('KeyE');choose('睡到早晨八点');days.tick(.05);assert.equal(days.day,2)
 go(2);focusTask(true);npc.visible=true;entering=false;cancelDialogue();assert(days.props.cake.visible);aim(1.85,1.51,1.36,new V(-1.2,1,.9),73);advance(10);assert(neighbours.inside);assert(facts.has('partyVisit'));cancelDialogue();days.wish();assert(facts.has('birthday'));advance(6);assert(!neighbours.inside)
 setHour(1440+780);advance(10);assert(days.napping);assert(seated>.8,'nap seat '+npc.position.toArray());days.cover();assert(facts.has('covered'))
 days.wake();assert(!days.props.quilt.visible);days.ill();days.tick(.1);days.tick(.1);cancelDialogue();days.tick(.1);assert(days.props.porridge.visible)
@@ -79,8 +79,38 @@ console.log('PASS shared listening, return seat, social memory, bowl, scallions,
 `
 const springTests=process.argv.includes('--spring')
 const checks=play.split('stage=6;')[0].replace('sec*30','sec*12').replace('1000/30','1000/12')+`
-spring.start(scenario);wakeDream();advance(.25)
-if(scenario==='new'){
+spring.start(scenario==='meal'?'new':scenario);wakeDream();advance(.25)
+if(scenario==='meal'){
+ stage=9;metInside=true;facts.add('meal');tray.visible=true;focusTask(true)
+ const targetMeal=()=>aimPoint([-1.55,1.54,-.87],new V(-2.62,.96,-.855))
+ targetMeal();key('KeyE');advance(3);assert.equal(stage,10)
+ key('KeyE');advance(4);assert(facts.has('ateFirst'));assert(!contents.visible)
+ key('KeyE');advance(.3);assert.equal(toys.held?.kind,'firstBowl')
+ aimPoint([-1.45,1.55,.6],new V(-1.45,.15,1.7));key('KeyE');advance(.2);assert(!toys.carrying)
+ aimPoint([-1.45,1.55,.6],soupBowl.position);key('KeyE');advance(.2);assert(toys.carrying)
+ for(const [dest,p] of [[1,[.15,1.58,1.41]],[2,[-2,1.55,.52]]]){
+  const door=passages.find(q=>q.index===room&&q.to===dest)
+  aimPoint(p,door.center);key('KeyE');advance(1.2)
+  assert.equal(room,dest);assert.equal(toys.held?.r,dest)
+ }
+ npc.position.set(-.82,0,-.42);cancelDialogue()
+ aimPoint([-1.28,1.54,.82],npc.position.clone().add(new V(0,1.25,0)));key('KeyE')
+ rowActions.find(b=>b.textContent==='把空碗还给陈伯').click();advance(2)
+ assert(facts.has('returnedFirst'));assert(!toys.carrying);assert(!soupBowl.visible);assert(bonds.profile(0).seen.has('returnBowl'))
+ console.log('PASS eat, empty bowl, drop, pickup, two doors and return')
+ for(let i=0;i<=360;i++){
+  wipeTable(i/60)
+  const p=clothProp.position
+  assert(p.z-.0635>.39+.21&&p.z+.0635<.86&&p.x-.085>-.42)
+ }
+ cancelDialogue();days.setTime(1440+1080);days.tick(.05);assert(mo.canAsk())
+ converse()
+ const ask=rowActions.find(b=>b.textContent==='陈伯，今晚能一起吃吗？');assert(ask);ask.click()
+ assert(days.dining&&facts.has('askedToStay'))
+ mo.fed();assert(!mo.canAsk())
+ console.log('PASS wipe clearance, returned bowl unlocks initiative, hunger clears')
+
+}else if(scenario==='new'){
  assert.equal(days.worldMinutes,1050)
  stage=10;days.tick(1);assert(Math.abs(days.worldMinutes-1051.2)<1e-6)
  assert.equal(WORLD_DAY_MS,1200000)
@@ -121,7 +151,7 @@ const script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>')
  .replace('const draw=renderer.render.bind(renderer)',()=> 'loaded=true;muted=true;wakeDream();requestAnimationFrame(frame);'+(springTests?checks:play)+'\nthrow new Error("TEST_DONE");')
 if(!script.includes('TEST_DONE')||!script.includes('report:()=>'))throw Error('Missing integration hook')
 const compiled=new vm.Script(shim+'\n'+script)
-const scenarios=springTests?['new',4,6,1,2,3,5,8,7]:[0]
+const scenarios=springTests?['meal','new',4,6,1,2,3,5,8,7]:[0]
 for(const scenario of scenarios){
  if(springTests&&process.argv[3]&&String(scenario)!==process.argv[3])continue
 global.gc?.()

@@ -32,7 +32,7 @@ const days=(()=>{
  lifeAdd(2,()=>{
   const b=bowl('extra',.39,.827,.635)
   lifeBind(2,b,'坐下来吃面',()=>join())
-  const cake=props.cake=cluster(.03,.83,.35)
+  const cake=props.cake=cluster(.43,.83,.19)
   C(0xefe2bb,0,.09,0,.18,.16,.18,cake)
   for(let j=0;j<7;j++)C(0xb64431,.14*sin(j*.898),.186,.14*cos(j*.898),.022,.033,.022,cake)
   for(let x of [-.05,0,.05]){
@@ -51,9 +51,9 @@ const days=(()=>{
  })
  lifeAdd(0,()=>{
   const porridge=bowl('porridge',-2.55,.82,-1.36)
-  lifeBind(0,porridge,'喝陈伯送来的粥',()=>{porridge.visible=false;sick=false;awake=0;notice('碗底还有几颗红枣。嗓子舒服多了。');remember('well','陈伯送来的热粥')})
+  lifeBind(0,porridge,'喝陈伯送来的粥',()=>{porridge.visible=false;mo.fed();sick=false;awake=0;notice('碗底还有几颗红枣。嗓子舒服多了。');remember('well','陈伯送来的热粥')})
   const take=bowl('take',-2.56,.82,-.62)
-  lifeBind(0,take,'吃带回来的面',()=>{take.visible=false;awake=0;notice('面还热着。')})
+  lifeBind(0,take,'吃带回来的面',()=>{take.visible=false;mo.fed();awake=0;notice('面还热着。')})
  })
  lifeAdd(1,()=>{
   const dry=props.dry=cluster(-2.86,.03,.95)
@@ -96,13 +96,15 @@ const days=(()=>{
   else notice('哎，花盆倒了……')
   return true
  }
- function sleepUntil(){
+ function sleepUntil(makeBed){
   if(room!==0||stage!==10||toys.carrying||visiting())return notice('现在还不能休息。')
   modal('rest');social.innerHTML='<nav><small>定个闹钟</small></nav>'
   for(let [h,label] of [[8,'睡到早晨八点'],[13,'休息到午后一点'],[18,'休息到傍晚六点']])option(label,()=>{
-   minutes+=((h*60-minutes%1440+1440)%1440)||1440;awake=0;weather=false;notice('闹钟响了。');tone(552,660,.25,.03)
+   const slept=((h*60-minutes%1440+1440)%1440)||1440
+   minutes+=slept;mo.sleep(minutes,slept);awake=0;weather=false;notice('闹钟响了。');tone(552,660,.25,.03)
   })
-  option('再坐会儿',()=>{});selectRow(0)
+  if(makeBed)option('铺平被子',makeBed)
+  option('先不休息',()=>{});selectRow(0)
  }
  function cover(){
   if(!nap||covered||seated<.8)return notice('等陈伯坐稳再盖吧。')
@@ -114,9 +116,15 @@ const days=(()=>{
   nap=props.quilt.visible=props.folded.visible=false;thanks=covered;covered=false
   if(noisy&&!thanks)chenSays('哎哟，我怎么睡着了。')
  }
- function join(){
+ function join(initiative=false){
   if(!home()||toys.carrying||angry(0)||finished===day||!evening())return notice('等陈伯有空再一起吃吧。')
   wake();dinner=true;props.extra.visible=true;setDay=day;guestSeat.dine()
+  if(initiative){
+   facts.add('askedToStay')
+   cancelDialogue()
+   sayLine('陈伯……我今天能留下来，跟您一起吃吗？',false,{elder:'当然能啊。小默，你肯开这个口，我可高兴了。',reply:'那我来摆筷子。'})
+   return
+  }
   chenSays(supperCount?'筷子早给你摆好了。':'坐，我再添一双筷子。')
  }
  function wish(){
@@ -144,7 +152,8 @@ const days=(()=>{
   if(party)option('陈伯，生日快乐！',wish)
   if(evening()&&finished!==day&&!toys.carrying){
    if(dinner){option('取消这次晚饭',()=>{dinner=false;ate=0});return}
-   option('留下来一起吃面',join)
+   if(mo.canAsk())option('陈伯，今晚能一起吃吗？',()=>join(true))
+   else option('留下来一起吃面',join)
    if(setDay!==day)option('帮忙摆碗筷',()=>{props.extra.visible=true;setDay=day;impact();bonds.change(0,'table')})
    option('带一碗回去吃',()=>{finished=day;props.extra.visible=false;props.take.visible=true;chenSays('行，给你放书桌上。别搁凉了。')})
    option('今天先不吃了',()=>{finished=day;props.extra.visible=false;chenSays('好，饿了再来。')})
@@ -174,7 +183,7 @@ const days=(()=>{
   shade.style.background=night?'#0b18434d':hour>=17?'#ff913911':'transparent'
   const pad=n=>String(n).padStart(2,'0')
   timeLabel='第 '+day+' 天　'+pad(Math.floor(hour))+':'+pad(Math.floor(minutes%60))+(weather?'　雨':night?'　夜':'')
-  const label=timeLabel+(room===0?'　T 休息':'')
+  const label=timeLabel
   if(clock.textContent!==label)clock.textContent=label
   if(day===2&&hour>=(spring.running?15:8)&&hour<22)once('party',()=>{
    party=props.cake.visible=true;notice('王姨捎了蛋糕来。今天是陈伯的生日。')
@@ -189,7 +198,7 @@ const days=(()=>{
   if(thanks){thanks=false;chenSays('毯子是你盖的吧？醒来的时候，腿上暖烘烘的。');return}
   if(!nap&&!angry(0)&&sick&&!props.porridge.visible){care();return}
   if(!dinner&&(!evening()||finished===day))props.extra.visible=false
-  if(!(spring.running&&day>=3&&!facts.has("invitedMeal")&&(facts.has("supper")||facts.has("covered")||facts.has("listened")))&&!spring.inviting&&!angry(0)&&evening()&&finished!==day&&inviteDay!==day&&!guestSeat.sitting&&!nap){
+  if(!mo.canAsk()&&!(spring.running&&day>=3&&!facts.has("invitedMeal")&&(facts.has("supper")||facts.has("covered")||facts.has("listened")))&&!spring.inviting&&!angry(0)&&evening()&&finished!==day&&inviteDay!==day&&!guestSeat.sitting&&!nap){
    inviteDay=day
    if(supperCount){props.extra.visible=true;community.record('place','陈伯记得你来吃过饭，今天提前摆好了你的碗筷。')}
    chenSays(supperCount?'小默，老位置，碗筷都给你摆好了。':'锅里还有面，留下来一起吃？');return
@@ -198,7 +207,7 @@ const days=(()=>{
    ate+=dt
    if(ate>=5){
     dinner=false;ate=0;finished=day;supperCount++;awake=0;props.extra.visible=false
-    remember('supper','坐在一起吃了顿晚饭');bonds.change(0,'supper');spring.shared()
+    remember('supper','坐在一起吃了顿晚饭');bonds.change(0,'supper');mo.fed(true);spring.shared()
    }
   }
   if(!nap&&!neighbours.inside&&!angry(0)&&!dinner&&!guestSeat.sitting&&napDay!==day&&((hour>=13&&hour<15)||(finished===day&&hour<20&&evening()))){
@@ -214,6 +223,7 @@ const days=(()=>{
   }
  }
  function snack(){
+  mo.fed()
   lateMeals++;if(awake>35||hour>=21||hour<6||lateMeals>1)ill();else notice('又是泡面。今晚早点休息吧。')
  }
  function ill(){if(sick)return;sick=true;rustle(240,.24,.1);rustle(320,.18,.1,.32);notice('咳、咳……嗓子有点不舒服。')}
@@ -224,6 +234,8 @@ const days=(()=>{
   return [['王姨','对门那孩子，最近怎么样？'],story,['王姨','一个人住，也没人给他做饭。'],['陈伯','明天再多煮一碗。']]
  }
  return {tick,goal,hit,options,snack,ill,gossip,wake,sleepUntil,birthday,
+  get folded(){return props.folded.visible?props.folded.position:null},
+  get covered(){return covered},get canDine(){return evening()&&finished!==day&&!dinner},
   get worldMinutes(){return minutes%WORLD_DAY_MINUTES},get hour(){return hour},reserve(){props.extra.visible=true;setDay=day;inviteDay=day},
   snapshot(){return {minutes,supperCount,napDay,finished,lateMeals,thanks,party,sick,seen:[...seen]}},
   restore(s){

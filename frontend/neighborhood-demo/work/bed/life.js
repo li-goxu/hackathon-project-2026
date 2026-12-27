@@ -63,7 +63,7 @@ function chenSays(text){
 }
 function modal(name){
  returnFromGifts=null;social.classList.remove('dialogue')
- keys.clear();drag=false;focusMove=null;deselect();modeUI=name
+ keys.clear();drag=false;focusMove=null;deselect();modeUI=name;mouseLook.sync()
  document.body.classList.toggle('nearby',!!name);social.hidden=!name
  if(!name){social.replaceChildren();rowActions=[];social.style.display='none'}else social.style.display='block'
  dirty=true
@@ -84,7 +84,8 @@ function converse(){
  spring.options(0)
  if(!spring.inviting&&visiting()&&!facts.has('visit'))option('接过陈伯带来的东西',receiveVisit)
  if((stage===6||stage===7)&&room===2&&!toys.carrying)option(stage===6?'问问晚饭':'接过热面',continueStory)
- if(toys.carrying)option('送给陈伯 · '+toys.held.title,()=>toys.give())
+ if(toys.held?.kind==='firstBowl')option('把空碗还给陈伯',()=>toys.give())
+ else if(toys.carrying)option('送给陈伯 · '+toys.held.title,()=>toys.give())
  days.options(0)
  if(facts.has('laundry')&&!facts.has('returned'))option('把衣服交给陈伯',()=>{if(chenSays('风这么大，还好有你惦记。谢谢小默。'))remember('returned','把晒好的衣服送回来了');else notice('等陈伯说完再把衣服给他吧。')})
  bonds.apologizeOption(0);if(!days.napping)option('聊聊天',()=>bonds.chat(0))
@@ -97,7 +98,7 @@ function converse(){
 }
 function together(text){
  if(!chenSays(text)){notice('等陈伯说完再试试。');return}
- dialogHold=5;remember('together','一起度过了一个下午')
+ dialogHold=5;mo.connect(0);remember('together','一起度过了一个下午')
 }
 function panelInput(e){
  if(!modeUI||e.code==='KeyM')return false
@@ -270,7 +271,7 @@ lifeAdd(2,()=>{
  kettle=cluster(-.56,1,-2)
  C(0x6b8384,0,.097,0,.094,.18,.114,kettle);C(0x3b4440,0,.20,0,.066,.025,.066,kettle)
  C(0x768d8c,.108,.119,0,.028,.139,.022,kettle).rotation.z=-.9
- clothProp=cluster(-.28,.835,.67);B(0x567778,0,0,0,.17,.014,.127,.005,clothProp)
+ clothProp=cluster(-.245,.83,.725);B(0x567778,0,0,0,.17,.014,.127,.005,clothProp)
  stool=cluster(2.09,0,.94);C(0x805236,0,.44,0,.21,.06,.21,stool)
  for(let i=0;i<4;i++)C(0x67462c,.13*cos(i*PI/2),.21,.13*sin(i*PI/2),.023,.42,.025,stool)
 })
@@ -408,7 +409,7 @@ function parcelLine(){
  return false
 }
 const jobs=[
- ['整理餐桌',-1.04,.49,PI/2],
+ ['整理餐桌',-.96,.7,PI/2],
  ['烧水',-.56,-1.16,PI],
  ['准备晚饭',-1.6,-1.15,PI],
  ['听戏',-1.73,.62,-PI/2],
@@ -417,6 +418,10 @@ const jobs=[
 ]
 const lastDone=new Map()
 let dwell=4,jobIndex=0,workTime=0,jobAge=0,gesture=0,fridgeTime=0,blockTime=0,doing='',teaTime=0
+// Table ends at z=.86. The parcel ends at .59 and the cloth has a .0635 half-depth.
+function wipeTable(t){
+ clothProp.position.set(-.245+.065*cos(t*3),.83,.725+.042*sin(t*3))
+}
 function activityLabel(){return days.napping?'打盹':days.dining?'等你入座':visiting()?'上门看看':doing||((stage===6||stage===7)?'等你说话':'在附近走动')}
 function everydayGoal(dt){
  if(fridgeTime>=18)return {id:'fridge',x:-1.88,z:-1.11,speed:.8,face:-2.4}
@@ -474,7 +479,7 @@ function workPose(dt,goal,talking,oldX,oldZ){
   }
  }
  const s=sin(lifeTime*3)
- if(doing==='整理餐桌')clothProp.position.z=.57+.14*s
+ if(doing==='整理餐桌')wipeTable(lifeTime)
  if(doing==='烧水'||doing==='泡茶'){kettle.rotation.z=.045*s;rustleJob()}
  else kettle.rotation.z=0
  toys.animateJob(doing,lifeTime)
@@ -556,7 +561,7 @@ const presents=(()=>{
    option('先不送了',back,true);selectRow(0)
   },true)
  }
- return {menu,likes,hint,heard,
+ return {menu,likes,hint,heard,has:id=>stock.has(id),
   snapshot(){return {stock:[...stock],learned:learned.map(s=>[...s])}},
   restore(s){stock.clear();for(const id of s.stock)stock.add(id);s.learned.forEach((a,i)=>learned[i]=new Set(a))}}
 })()

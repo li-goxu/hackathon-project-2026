@@ -58,6 +58,7 @@ function print(x,y,z,w,h,lines,color='#402b1d',paper='#f2dfb9'){
  return obj(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t}),x,y,z)
 }
 const parcel=new T.Group(),tray=new T.Group()
+const soupBowl=new T.Group(),contents=new T.Group(),sticks=new T.Group()
 let contactShadow,knob,led,lid,radioParts
 addRoom(1,()=>{
  scene.add(parcel);parcel.position.set(-1.22,0,-.82)
@@ -102,10 +103,15 @@ addRoom(0,()=>{
  const ivorySoup=glaze(0xfff6dd,.19),blue=glaze(0x284975,.2)
  function turned(profile,m,parent=tray){
  return obj(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),96),m,0,0,0,parent)}
+ const bowlStart=tray.children.length
  turned([[0,.031],[.066,.031],[.067,.044],[.084,.05],[.104,.065],[.121,.085],[.137,.116],[.153,.164],[.16,.187],[.159,.193],[.154,.193],[.148,.166],[.13,.121],[.1,.08],[0,.058]],ivorySoup)
  function ring(x,y,z,r,w,m,parent=tray){
  let o=obj(new T.TorusGeometry(r,w,8,48),m,x,y,z,parent);o.rotation.x=PI/2;return o}
  for(let [y,r] of [[.192,.157],[.185,.159],[.172,.1555],[.049,.082]])ring(0,y,0,r,.0017,blue)
+ soupBowl.position.y=.112
+ for(const m of tray.children.slice(bowlStart)){m.position.y-=.112;soupBowl.add(m)}
+ tray.add(soupBowl)
+ const foodStart=tray.children.length
  const broth=canvas(768),grad=broth.createRadialGradient(384,384,0,384,384,385)
  grad.addColorStop(0,'#b4631b');grad.addColorStop(.87,'#984112');grad.addColorStop(1,'#552004');broth.fillStyle=grad;broth.fillRect(0,0,768,768)
  for(let j=0;j<2600;j++){
@@ -144,9 +150,14 @@ addRoom(0,()=>{
  let o=ring(x,.18+rand()*.003,z,.004+rand()*.003,.0016,i%3?0x659625:0xb4cb52)
  o.rotation.x+=rand()*.78;o.rotation.y=rand()*.6;o.scale.x=.73
  }
+ contents.add(...tray.children.slice(foodStart));tray.add(contents)
+ const stickStart=tray.children.length
  for(let x of [.188,.212]){
  let o=C(0x5a2515,x,.048,0,.006,.454,.0035,tray);o.rotation.x=PI/2
  for(let z of [.145,.158,.183])ring(x,.048,z,.0057,.001,brass).rotation.x=0}
+ sticks.position.set(.2,.048,-.227)
+ for(const m of tray.children.slice(stickStart)){m.position.sub(sticks.position);sticks.add(m)}
+ tray.add(sticks)
  lid=new T.Group();tray.add(lid);lid.position.y=.204
  turned([[.166,-.011],[.165,-.004],[.145,.01],[.108,.024],[.052,.034],[0,.034]],blue,lid)
  ring(0,-.006,0,.165,.002,ivorySoup,lid)
@@ -166,12 +177,12 @@ const tasks=[
  ['陈伯　「又是泡面？少吃点泡面，不健康。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
  ['','',0,[],[]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
- ['我把明天的闹钟提前了十分钟。还要去还碗呢。','自由探索',0,[],[-2.62,.93,-.74]]
+ ['还冒着热气呢。','自由探索',0,[],[-2.62,.93,-.74]]
 ]
 tasks.push(['得小心点，别把汤洒了。','打开 203 室',1,[],[-2,1.35,1.15]],['好久没闻到这么香的饭了。','放下晚饭',0,[],[-2.62,.81,-.855]])
 let stage=0,busy=false,sound,track
 $('header div:last-child').hidden=true
-$('footer').innerHTML='<div id="words"><b id="speaker"></b><span id="speech"></span></div><div id="controls">WASD 移动　·　拖动环顾　·　瞄准后按 E　·　R 看向目标　·　M 声音　·　H 隐藏</div><button id="hold" style="border-radius:7px;touch-action:none"></button>'
+$('footer').innerHTML='<div id="words"><b id="speaker"></b><span id="speech"></span></div><div id="controls">WASD 移动　·　移动鼠标环顾　·　瞄准后按 E　·　R 看向目标　·　M 声音　·　H 隐藏</div><button id="hold" style="border-radius:7px;touch-action:none"></button>'
 const style=document.createElement('style');style.textContent='footer{flex-wrap:wrap;gap:16px}#words{width:100%;text-align:center;font:600 clamp(17px,2.1vw,29px)/1.55 system-ui;color:white;text-shadow:1px 1px 2px #000,-1px -1px 2px #000,0 2px 6px #000}#speech{display:inline}#controls{opacity:.8}body.dreaming canvas{filter:blur(2px) brightness(.48)}body[data-stage="dream"] #hud,body[data-stage="dream"] #toys,body[data-stage="dream"] footer{display:none!important}#dream{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at center,#271e2be8,#0d0d12f5);backdrop-filter:blur(8px);color:#fff3d2;text-align:center}#dream div{animation:dreamIn 1.2s ease-out both}#dream small{display:block;color:#ffd79c;font-size:17px;letter-spacing:.25em;margin-bottom:24px}#dream p{font:500 clamp(26px,4vw,52px)/1.8 serif;letter-spacing:.08em;margin:0;text-shadow:0 2px 16px #000}#dream em{display:block;margin-top:38px;color:#fff9;font:14px system-ui;font-style:normal}@keyframes dreamIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@media(max-width:710px){#controls{display:none}footer{justify-content:center}}';document.head.append(style)
 $('footer').style.background='linear-gradient(transparent,#160e09ef)'
 $('footer').style.paddingTop='64px'
@@ -364,20 +375,18 @@ onkeydown=e=>{
  if(modeUI&&e.repeat&&!['ArrowRight','ArrowLeft'].includes(e.code))return
  if(guestSeat.key(e)||panelInput(e))return
  if(e.repeat)return
+ if(e.code==='Escape'&&mouseLook.locked()){mouseLook.unlock();return}
  if(e.code==='Tab'||(e.code==='Escape'&&!paused)){e.preventDefault();help();return}
  if(paused)return
  if(e.code==='KeyM'){muted=!muted;$('#volume').textContent=muted?'已静音 · M':'已开启 · M';if(muted){stopLine();sound?.suspend()}else audioOn();return}
  audioOn()
  if(e.code==='KeyH')document.body.classList.toggle('clean')
- if(dreamActive&&e.code==='KeyE'){wakeDream();return}
+ if(dreamActive&&e.code==='KeyE'){wakeDream();if(e.isTrusted)mouseLook.request();return}
  if(busy){
   if(stage===9&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code))keys.add(e.code)
   return
  }
  if(e.code==="KeyX"&&carryingBox()){dropParcel();return}
- if(stage===10&&!busy&&!modeUI&&!paused){
-  if(e.code==='KeyT'&&room===0){days.sleepUntil();return}
- }
  if(toys.control(e))return
  if(stage===10&&e.code==='KeyN'&&e.shiftKey)location.reload()
  else if(e.code==='KeyE')start()
@@ -428,7 +437,7 @@ function act(){
  focusTask(stage===11||action===1)
 
  if(stage===11||stage===12)placeMeal(t)
- if(stage===10)notice('Q 查看附近物件')
+ if(stage===10)notice('对准面碗按 E，趁热吃吧。')
  view.style.opacity='1';busy=false
  }
  requestAnimationFrame(animate)
@@ -440,6 +449,7 @@ let previous=performance.now()
 const clamp01=x=>Math.min(1,Math.max(0,x))
 function living(now){
  let realDt=Math.max(0,(now-previous)/1000),dt=Math.min(.085,realDt);previous=now
+ mouseLook.sync()
  if(paused||spring.blocked){requestAnimationFrame(living);return}
  if(voice&&now>voiceEnd)stopLine()
  advanceReply(now)
@@ -500,7 +510,7 @@ function living(now){
  contactShadow.position.set(npc.position.x,.012,npc.position.z)
  dirty=true
  }
- spring.tick(Math.min(.25,realDt));community.tick()
+ firstMeal.tick(Math.min(.12,realDt));spring.tick(Math.min(.25,realDt));community.tick();mo.tick()
  if(!busy&&(stage===2||stage===3)){carry(now);dirty=true}
  requestAnimationFrame(living)
 }
@@ -549,7 +559,7 @@ function grip(item,y,z){
  showHands()
  for(let i=0;i<2;i++){
  const s=i?1:-1
- const w=new V(s*(item===tray?.259:.292),y,z).applyQuaternion(item.quaternion).add(item.position)
+ const w=new V(s*(item===soupBowl?.196:item===tray?.259:.292),y,z).applyQuaternion(item.quaternion).add(item.position)
  arm(i,w,-s*.16,.16)
  }
 }
@@ -642,7 +652,7 @@ ui.id='hud'
 ui.innerHTML='<div id="mission"><div id="chapter"></div><div id="goal"></div></div><canvas id="radar" width="360" height="360"></canvas><div id="tag"><i></i><b></b></div><div id="hint"></div>'
 document.body.append(ui)
 const panel=document.createElement('dialog')
-panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>鼠标拖动</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>自由探索 · 卧室休息 <b>T</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">返回主菜单</button>'
+panel.innerHTML='<small>留一截春天　 /　 操作</small><h2>一碗热面</h2><p>跟着金色标记走。中心白点变成金色时，按一次 E。</p><div>移动和侧移 <b>W A S D</b></div><div>环顾四周 <b>移动鼠标</b></div><div>看向目标 <b>R</b></div><div>互动 <b>E</b></div><div>对准床休息 <b>E</b></div><div>社区观察 <b>F3</b></div><div>隐藏界面 <b>H</b></div><div>声音 <b id="volume">M</b></div><button id="resume">继续　Tab</button><button id="restart">返回主菜单</button>'
 document.body.append(panel)
 style.textContent+=`
 body{background:#0c0c0a}
@@ -712,13 +722,14 @@ function navigation(selected){
  symbol.style.transform=off?'rotate('+(Math.atan2(y,x)*180/PI+45)+'deg)':'rotate(45deg)'
  symbol.style.borderWidth=off?'3px 3px 0 0':'2px'
  tag.querySelector('b').textContent=distance.toFixed(1)+' m'
- hint.textContent=busy||selected?'':off?'按 R 看向目标':distance>(room>=3?3.1:reach[stage])?'WASD 靠近目标':'拖动鼠标，将白点对准目标'
+ hint.textContent=busy||selected?'':off?'按 R 看向目标':distance>(room>=3?3.1:reach[stage])?'WASD 靠近目标':'移动鼠标，将白点对准目标'
 
 }
 /* AUDIO */
 function look(){
- if(stage===10&&room<3){toys.explore();return}
- const dir=personTarget().sub(cam.position)
+ const thought=stage===10&&room<3?mo.target:null
+ if(stage===10&&room<3&&!thought){toys.explore();return}
+ const dir=(thought?thought.clone():personTarget()).sub(cam.position)
  const gap=Math.atan2(-dir.x,-dir.z)-yaw
  focusMove={at:performance.now(),yaw,pitch,gap:Math.atan2(sin(gap),cos(gap)),tilt:Math.atan2(dir.y,Math.hypot(dir.x,dir.z))}
 }
@@ -726,14 +737,13 @@ let pauseAt=0
 function help(){
  if(busy||modeUI)return
  paused=!paused;keys.clear();drag=false;focusMove=null
+ mouseLook.sync()
  if(paused){pauseAt=performance.now();panel.showModal();if(voice)speechEngine.pause();sound?.suspend();clearTimeout(timer)}
  else{panel.close();speechStart+=performance.now()-pauseAt;if(voice){voiceEnd+=performance.now()-pauseAt;speechEngine.resume()}lineUntil+=performance.now()-pauseAt;if(subtitle.style.opacity==='1')timer=setTimeout(hideLine,3100);if(!muted)sound?.resume();dirty=true}
 }
 $('#resume').onclick=help
 $('#restart').onclick=()=>{spring.save();location.reload()}
 panel.oncancel=e=>{e.preventDefault();help()}
-const startDrag=view.onpointerdown
-view.onpointerdown=e=>{if(!spring.blocked&&!busy&&!paused&&!modeUI){audioOn();focusMove=null;startDrag(e)}}
 const wheel=view.onwheel
 view.onwheel=e=>{if(!spring.blocked&&!busy&&!paused&&!modeUI)wheel(e)}
 function placeMeal(now){
@@ -852,7 +862,79 @@ const animateExpression=installExpressions(npc,'陈伯：')
 /* DAYS */
 worldMinutes=()=>days.worldMinutes
 /* COMMUNITY */
+/* FIRST MEAL */
 /* SPRING */
+/* THOUGHTS */
+
+// Lock only during play. A browser can require another click after Esc or a reload.
+const mouseLook=(()=>{
+ const startDrag=view.onpointerdown,dragMove=view.onpointermove
+ const hint=document.createElement('div')
+ hint.id='mouseLookHint'
+ hint.style.cssText='position:fixed;top:8%;left:50%;transform:translateX(-50%);padding:6px 14px;background:#16221ee0;color:#ffedc7;border-radius:4px;pointer-events:none;z-index:24;font:13px system-ui'
+ hint.hidden=true;document.body.append(hint)
+ let pending=false,wanted=false,failed=false,leaving=false,nearby=false
+ const locked=()=>document.pointerLockElement===view
+ const menu=()=>!spring.running||spring.blocked||paused||modeUI||nearby||dreamActive||document.hidden
+ function refresh(){
+  const hide=!!(menu()||busy||locked()||pending||drag||document.body.classList.contains?.('clean'))
+  if(hint.hidden!==hide)hint.hidden=hide
+  const text=failed?'单击重试锁定，或按住左键拖动环顾':'点击画面，移动鼠标环顾'
+  if(hint.textContent!==text)hint.textContent=text
+ }
+ function release(){
+  drag=false
+  if(locked()&&!leaving){leaving=true;document.exitPointerLock()}
+  refresh()
+ }
+ function fail(){
+  if(!pending)return
+  failed=true;pending=false;wanted=false;refresh()
+ }
+ function request(){
+  if(menu()||locked()||pending||leaving||failed)return
+  wanted=pending=true
+  try{view.requestPointerLock()?.catch(fail)}catch{fail()}
+  refresh()
+ }
+ function sync(gesture=false){
+  if(menu()){release();return}
+  if(gesture&&wanted&&!busy)request()
+  refresh()
+ }
+ document.addEventListener('pointerlockerror',fail)
+ document.addEventListener('pointerlockchange',()=>{
+  pending=false;drag=false
+  if(locked()){
+   failed=false;wanted=true
+   if(menu())release()
+  }else{
+   const manual=!leaving;leaving=false
+   if(manual){wanted=false;keys.clear();focusMove=null}
+  }
+  refresh()
+ })
+ document.addEventListener('mousemove',e=>{
+  if(!locked()||menu()||busy||(!e.movementX&&!e.movementY))return
+  focusMove=null
+  yaw-=e.movementX*.0024
+  pitch=T.MathUtils.clamp(pitch-e.movementY*.0024,-1.49,1.45)
+  dirty=true
+ })
+ view.onpointerdown=e=>{
+  if(menu()||busy||e.button!==0)return
+  audioOn();focusMove=null
+  if(e.pointerType==='touch'||!view.requestPointerLock){startDrag(e);return}
+  if(failed){failed=false;startDrag(e)}
+  request()
+ }
+ view.onpointermove=e=>{if(drag&&!locked()&&!busy&&!menu())dragMove(e)}
+ // Menu buttons run before the bubbling click. Restore only a previously locked view.
+ window.addEventListener('click',e=>{if(e.isTrusted&&e.target!==view)sync(true)})
+ window.addEventListener('keyup',e=>{if(e.isTrusted&&!e.repeat&&['KeyE','KeyQ','Enter','Tab','F4','Escape','KeyR'].includes(e.code))sync(true)})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){wanted=false;keys.clear();release()}})
+ return {sync,request,locked,unlock(){wanted=false;keys.clear();release()},setNearby(v){nearby=v;sync()}}
+})()
 
 /* PERFORMANCE */
 focusTask()

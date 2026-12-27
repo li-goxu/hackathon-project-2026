@@ -58,7 +58,7 @@ const spring=(()=>{
  }
  function takeFlower(){
   if(facts.has('flowerHome'))return
-  facts.add('flowerHome');refresh()
+  facts.add('flowerHome');mo.connect(1);mo.feel('以前从来没人给我送过花。放在书桌上，刚好。');refresh()
   community.record('plantHome','王姨送的凤仙花，已经摆在 203 的书桌上。')
   if(returning)sayLine('花还小，先放你桌上。以后开花了，记得叫我来看看。',false,'谢谢王姨。','王姨：')
   else notice('纸条上写着「小默，你送的种子发芽了。这盆是我养的，送给你。王姨」')
@@ -103,7 +103,7 @@ const spring=(()=>{
  function answer(){
   if(sequence.length)return
   cancelDialogue()
-  say([['陈伯','小默，吃饭啦！'],['陈默','陈伯，今天又煮多了吗？',.55],['陈伯','没有。',.4],['陈伯','今天是专门给你做的。'],['end']])
+  say([['陈伯',facts.has('askedToStay')?'小默，上回是你来问，今天换我来喊你吃饭啦！':'小默，吃饭啦！'],['陈默','陈伯，今天又煮多了吗？',.55],['陈伯','没有。',.4],['陈伯','今天是专门给你做的。'],['end']])
  }
  function wangRoutine(dt,actor,move,face,change){
   if(!running||stage!==10||hand)return false
@@ -158,12 +158,12 @@ const spring=(()=>{
   if(stage===10&&!modeUI&&!busy){
    if(lastDay!==days.day){
     lastDay=days.day;refresh()
-    if(lastDay<=3)title(['','第一天 · 搭把手','第二天 · 被人记住','第三天 · 多一双筷子'][lastDay],['','回卧室按 T，可以休息到明早','门外传来了熟悉的声音','傍晚，回家看看吧。'][lastDay])
+    if(lastDay<=3)title(['','第一天 · 搭把手','第二天 · 被人记住','第三天 · 多一双筷子'][lastDay],['','对准床按 E，可以休息到明早','听听门外的动静','傍晚，回家看看吧。'][lastDay])
     if(days.day===2&&room===0){impact(.3);impact(.75)}
    }
    const calm=!pendingReply&&!lineActive(performance.now())&&!guestSeat.sitting&&!days.napping
    if(days.day>=2&&!facts.has('morningVoice')&&room===0&&calm&&!visiting()){
-    facts.add('morningVoice');sayLine('老陈，在家吗？上回的碗给你送来了。',false,'','门外的王姨：')
+    facts.add('morningVoice');sayLine('老陈，在家吗？我把上回借的碗送来了。',false,'','门外的王姨：')
    }
    if(days.day>=3&&days.hour>=17&&days.hour<21&&!facts.has('invitedMeal')&&!inviting&&
      !bonds.profile(0).hurt&&(facts.has('supper')||facts.has('listened')||facts.has('covered'))&&
@@ -198,7 +198,7 @@ const spring=(()=>{
   facts:[...facts],memories:neighbour.messages.slice(),radio:{on:radio.on,soft:radio.soft,freq:radio.freq},
   gifts:presents.snapshot(),calendar:days.snapshot(),people:neighbours.snapshot(),story:state(),
   scores:[0,1].map(i=>{const a=bonds.profile(i);return {total:a.total,hurt:a.hurt,last:a.last,seen:[...a.seen],thanks:a.thanks}}),
-  giftKind,delivery,clean,tea:!!cups.visible,box:dropCounts.slice(),tidyBed:toys.bedMade
+  mind:mo.snapshot(),firstBowl:firstMeal.snapshot(),giftKind,delivery,clean,tea:!!cups.visible,box:dropCounts.slice(),tidyBed:toys.bedMade
  })
  function save(){
   if(!running||demo||busy||sequence.length||neighbours.observe().phase==='join'||dreamActive||hand||radio.ready)return false
@@ -216,7 +216,7 @@ const spring=(()=>{
   for(const k of d.facts)facts.add(k)
   neighbour.messages.push(...d.memories);Object.assign(radio,d.radio)
   d.scores.forEach((a,i)=>Object.assign(bonds.profile(i),a,{seen:new Set(a.seen)}))
-  presents.restore(d.gifts);days.restore(d.calendar);neighbours.restore(d.people)
+  presents.restore(d.gifts);days.restore(d.calendar);mo.restore(d.mind);neighbours.restore(d.people)
   ;({seeded,planted}=d.story)
   dropCounts=d.box||[0,0,0];delivery=d.delivery;giftKind=d.giftKind
   if(delivery==='placed')deskGift.userData.reveal()
@@ -238,7 +238,7 @@ const spring=(()=>{
    tray.visible=true;tray.position.set(-2.62,.813,-.855)
    if(stage===10){lid.rotation.x=.26;lid.position.set(-.12,.028,-.425);spoken.add(10)}
   }
-  go(d.room);focusTask(true)
+  go(d.room);focusTask(true);firstMeal.restore(d.firstBowl)
   cam.position.fromArray(d.pos);yaw=d.yaw;pitch=d.pitch;cam.rotation.set(pitch,yaw,0,'YXZ');stepPos.copy(cam.position)
   if(metInside){npc.position.set(-1.69,.005,.61);npc.rotation.y=PI/2}
   if(carryingBox())carry(performance.now())
@@ -256,6 +256,7 @@ const spring=(()=>{
    d.facts.push('radio','meal','coming','visit','morningVoice');d.scores[0].seen.push('radio');d.scores[0].total=4
    d.radio.on=true;d.radio.freq=97;d.delivery='placed'
   }
+  if(n>=4)d.facts.push('ateFirst','returnedFirst')
   if(n>=5){d.people.knows=true;d.people.met=true;d.people.done=['bowl','onions','call'];d.people.reported=true}
   if(n>=6){d.facts.push('birthday','partyVisit');d.calendar.seen=['party']}
   if(n>=7){
@@ -263,7 +264,7 @@ const spring=(()=>{
    d.gifts.learned[1].push('seeds');d.scores[1].seen.push('give_seeds_fav');d.scores[1].total=2
   }
   if(n===8){d.facts.push('flowerHome','flowerLeft','covered','listened','supper','together');d.calendar.supperCount=1;d.scores[0].total=9;d.scores[0].seen.push('supper','cover','listen')}
-  restore(d);lastDay=days.day
+  delete d.mind;restore(d);lastDay=days.day
   const views=[
    null,[1.05,1.64,.24,.15,1.35,2.82],[-2,1.57,.56,-1.22,.55,-.82],
    [-1.63,1.49,1.31,-2.25,1,.38],[-1.63,1.47,.62,-1.22,1.17,-.51],
@@ -307,11 +308,11 @@ const spring=(()=>{
  }
  function show(page){
   if(running)suspend(true)
-  menu=page;front.hidden=false;keys.clear();drag=false;document.body.classList.add('front')
+  menu=page;mouseLook.sync();front.hidden=false;keys.clear();drag=false;document.body.classList.add('front')
   const saved=read()
   front.innerHTML='<div><small>二楼　 /　 203 室</small><h1>'+({main:'留一截春天',demo:'演示选段',settings:'游戏设置',confirm:'重新开始？'})[page]+'</h1><section></section><p></p></div>'
   function item(id,label,fn){
-   const b=document.createElement('button');b.id='spring-'+id;b.textContent=label;b.onclick=fn;front.querySelector('section').append(b)
+   const b=document.createElement('button');b.id='spring-'+id;b.textContent=label;b.onclick=e=>{fn();if(e.isTrusted&&running&&!menu&&!dreamActive)mouseLook.request()};front.querySelector('section').append(b)
   }
   const back=()=>running?close():show('main')
   if(page==='main'){

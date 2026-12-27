@@ -17,12 +17,15 @@ const neighbours=(()=>{
   if(inside){subtitle.classList.add('reaction');subtitle.style.left='50%';subtitle.style.top='73%'}
   heldTime=3;return true
  }
+ const seedHint='这儿有个空盆。要是有包凤仙花种，正好种上。'
  function greet(){
+  if(!phase&&!pendingReply&&lineActive(performance.now())&&$('#speech').textContent===seedHint)cancelDialogue()
   if(lineActive(performance.now())){notice('等她说完再聊吧。');return}
   modal('wang')
   residentCard(1,met?'熟悉的邻居':'刚认识的邻居',wangMood())
   option(knows&&!reported?'聊聊收音机':met?'聊聊天':'打个招呼',()=>{
-   if(knows&&!reported){reported=sayWang('小默，听陈伯说，是你把那台收音机调好的？')}
+   if(knows&&!reported){reported=sayWang(facts.has('heardPraise')?'你来之前，他就夸了你好几回。以后见了王姨，别光低头走呀。':'小默，听陈伯说，是你把那台收音机调好的？')
+    if(reported)mo.connect(1)}
    else if(!met)bonds.change(1,'hello');else bonds.chat(1)
    met=true
   })
@@ -163,7 +166,12 @@ const neighbours=(()=>{
     conversation.push(['王姨','小默，正说你呢。手真巧！','introduced'])
    }
   }
-  if(effect==='introduced')met=true
+  if(effect==='introduced'){
+   met=true
+   if(room===1&&near(wang,cam.position.x,cam.position.z,3.3)&&!facts.has('heardPraise')){
+    facts.add('heardPraise');mo.connect(1);mo.feel('陈伯还跟别人提起我了。原来，王姨也知道我的名字。')
+   }
+  }
   if(effect==='lower'){radio.soft=true;done.add('call');annoyed=10}
   if(effect==='gift'){
    gifts[errand].visible=false;placed[errand].visible=true;done.add(errand)
@@ -240,7 +248,7 @@ const neighbours=(()=>{
    if(near(wang,2,-.47,.09)&&!prepare())change(Math.random()<.65?'plant':'pass')
   }else if(state==='plant'){
    x=3.16;z=-.31;angle=PI
-   if(spring.running&&room===1&&days.day>=2&&!facts.has('seedHint')&&!spring.seeded&&near(wang,cam.position.x,cam.position.z,2.6)&&sayWang('这儿有个空盆。要是有包凤仙花种，正好种上。')){
+   if(spring.running&&room===1&&days.day>=2&&!facts.has('seedHint')&&!spring.seeded&&near(wang,cam.position.x,cam.position.z,2.6)&&sayWang(seedHint)){
     facts.add('seedHint');presents.heard(1,'hint_seeds');heldTime=5;clock=0
    }
    if(clock>6&&!prepare())change(Math.random()<.5?'pass':'threshold')
@@ -294,7 +302,7 @@ const guestSeat=(()=>{
   standing={p:cam.position.clone(),yaw,pitch}
   keys.clear();drag=false;focusMove=null;deselect()
   aim(.45,1.14,1.32,new V(.35,1.12,-.38),75)
-  notice('E 起身　·　拖动视角看看四周')
+  notice('E 起身　·　移动鼠标看看四周')
  }
  function leave(){
   if(!standing)return
@@ -360,7 +368,7 @@ const guestSeat=(()=>{
    if(!days.dining&&radio.on&&station(radio.freq)==='戏曲'&&seated>.9&&nearSpot(seat,.12)){
     shared+=dt
     if(shared+1e-8>=6&&!facts.has('listened')){
-     invited=true;neighbour.remember('listened','和小默坐在一起听了戏');facts.add('together')
+     invited=true;mo.connect(0);neighbour.remember('listened','和小默坐在一起听了戏');facts.add('together')
      bonds.change(0,'listen')
     }
    }else shared=0
