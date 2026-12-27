@@ -256,7 +256,7 @@ function wakeDream(){
  if(!dreamActive)return
  clearTimeout(dreamTimer);dreamActive=false;cancelDialogue();busy=false
  dreamOverlay?.remove();dreamOverlay=null;document.body.classList.remove('dreaming');focusTask(true)
- aim(-1.04,.96,.34,new V(.15,1.18,1.55),62);dirty=true
+ aim(1.05,1.64,.24,new V(.15,1.35,2.82),48);dirty=true
 }
 function dreamIntro(){
  if(dreamActive)return
