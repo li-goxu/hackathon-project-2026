@@ -229,7 +229,7 @@ function makeGift(x,y,z){
  return o
 }
 lifeAdd(0,()=>{
- const tin=cluster(-2.52,.904,-1.53)
+ const tin=cluster(-2.825,.896,-.49)
  C(0x325e51,0,0,0,.064,.178,.064,tin);C(0xddb677,0,.082,0,.068,.026,.068,tin)
  B(0xedd8a8,.061,0,0,.008,.066,.053,.002,tin)
  lifeMovable(0,tin,'茶叶',.092,'tea')

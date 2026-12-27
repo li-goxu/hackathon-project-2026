@@ -156,7 +156,7 @@ const days=(()=>{
  }
  function tick(dt){
   if(stage!==10||document.hidden||paused||busy||modeUI)return
-  minutes+=dt*3;awake+=dt;day=1+Math.floor(minutes/1440);hour=minutes%1440/60
+  minutes+=dt*WORLD_DAY_MINUTES*1000/WORLD_DAY_MS;awake+=dt;day=1+Math.floor(minutes/1440);hour=minutes%1440/60
   clock.hidden=false
   const raining=hour>=20&&hour<21.5
   if(raining&&!weather){
@@ -170,10 +170,10 @@ const days=(()=>{
    }
   }
   weather=raining
-  const night=hour<6||hour>=19
+  const night=hour<8||hour>=19
   shade.style.background=night?'#0b18434d':hour>=17?'#ff913911':'transparent'
   const pad=n=>String(n).padStart(2,'0')
-  timeLabel='第 '+day+' 天　'+pad(Math.floor(hour))+':'+pad(Math.floor(minutes%60/5)*5)+(weather?'　雨':night?'　夜':'')
+  timeLabel='第 '+day+' 天　'+pad(Math.floor(hour))+':'+pad(Math.floor(minutes%60))+(weather?'　雨':night?'　夜':'')
   const label=timeLabel+(room===0?'　T 休息':'')
   if(clock.textContent!==label)clock.textContent=label
   if(day===2&&hour>=(spring.running?15:8)&&hour<22)once('party',()=>{
@@ -224,7 +224,7 @@ const days=(()=>{
   return [['王姨','对门那孩子，最近怎么样？'],story,['王姨','一个人住，也没人给他做饭。'],['陈伯','明天再多煮一碗。']]
  }
  return {tick,goal,hit,options,snack,ill,gossip,wake,sleepUntil,birthday,
-  get hour(){return hour},reserve(){props.extra.visible=true;setDay=day;inviteDay=day},
+  get worldMinutes(){return minutes%WORLD_DAY_MINUTES},get hour(){return hour},reserve(){props.extra.visible=true;setDay=day;inviteDay=day},
   snapshot(){return {minutes,supperCount,napDay,finished,lateMeals,thanks,party,sick,seen:[...seen]}},
   restore(s){
    ({minutes,supperCount,napDay,finished,lateMeals,thanks,party,sick}=s)

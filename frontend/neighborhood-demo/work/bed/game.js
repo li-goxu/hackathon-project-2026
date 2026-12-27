@@ -50,7 +50,7 @@ let metInside=false,npcSteps=0,entering=false,doorWalk=false,doorOpen=0
 const entrySpot={id:'entry',x:-1.69,z:1.29,direct:true,speed:.85,clearance:.48}
 const radioSpot={id:'radio',x:-1.73,z:-.27,speed:.82,clearance:.5}
 const nearSpot=(spot,d)=>Math.hypot(npc.position.x-spot.x,npc.position.z-spot.z)<d
-function addRoom(n,fn){scene.clear();fn();rooms[n].push(...scene.children);scene.clear()}
+function addRoom(n,fn){scene.clear();fn();rooms[n].push(...scene.children);roomSwitchableLights[n].push(...scene.children.filter(o=>o instanceof T.PointLight&&o.userData.roomLightIntensity!==undefined));scene.clear()}
 function print(x,y,z,w,h,lines,color='#402b1d',paper='#f2dfb9'){
  let g=canvas(512);g.fillStyle=paper;g.fillRect(0,0,512,512);g.textAlign='center';g.fillStyle=color
  lines.forEach((l,i)=>{g.font='bold '+Math.min(330/lines.length,445/l.length)+'px sans-serif';g.fillText(l,256,(i+.72)*512/lines.length)})
@@ -67,7 +67,7 @@ addRoom(1,()=>{
  B(0x6b4127,0,.095,.205,.43,.012,.004,0,parcel)
 })
 addRoom(2,()=>{
- let fill=new T.PointLight(0xffead6,2.1,3);fill.position.set(-1.65,1.85,.65);scene.add(fill);ao(-.94,.012,-.56,1,.74);contactShadow=scene.children.at(-1)
+ let fill=new T.PointLight(0xffead6,2.1,3);fill.userData.roomLightIntensity=2.1;fill.position.set(-1.65,1.85,.65);scene.add(fill);ao(-.94,.012,-.56,1,.74);contactShadow=scene.children.at(-1)
  // wall calendar and sideboard
  B(pine,-2.63,.414,.52,.53,.82,1.48)
  B(wood,-2.61,.84,.52,.61,.055,1.57)
@@ -336,8 +336,8 @@ function updateSelection(){
 function start(){
  if(spring.blocked||spring.scripted)return
  if(paused||modeUI)return
- if(focusMove){if(!active)return;focusMove=null}
- if(busy||!loaded||(!pick()&&!toys.carrying))return
+ if(focusMove){if(!active&&!toys.selected)return;focusMove=null}
+ if(busy||!loaded||(!pick()&&!toys.carrying&&!toys.selected))return
  audioOn()
  if(toys.interact()||stage===10)return
  continueStory()
@@ -394,8 +394,8 @@ function act(){
  if(action===7){scene.add(tray);tray.visible=true;perform(0)}
  function animate(t){
  let u=Math.min(1,(t-at)/({0:900,1:1150,2:1000,3:1050,5:1600,6:1800,7:1550,8:1400,9:1050,11:900,12:1050}[action]||1200)),a=(1-cos(PI*u))/2,b=sin(PI*u)
- 
- 
+
+
 
  if(action===6||action===7){
   const lean=action===7?.78*smooth(u/.34)*(1-smooth((u-.42)/.49)):.26*smooth(u/.25)*(1-smooth((u-.25)/.32))
@@ -421,12 +421,12 @@ function act(){
   rooms[2].push(parcel);remember("box","你帮忙把箱子送进屋")
   cancelDialogue()
  }
- 
- 
+
+
  if(action===12){tray.userData.foreground=false;facts.add("meal")}
  stage=action===1&&room===2?3:({5:6,7:11,11:12,12:9})[action]??(stage+1)
  focusTask(stage===11||action===1)
- 
+
  if(stage===11||stage===12)placeMeal(t)
  if(stage===10)notice('Q 查看附近物件')
  view.style.opacity='1';busy=false
@@ -850,6 +850,7 @@ const animateExpression=installExpressions(npc,'陈伯：')
 /* NEIGHBOURS */
 /* BONDS */
 /* DAYS */
+worldMinutes=()=>days.worldMinutes
 /* COMMUNITY */
 /* SPRING */
 
@@ -859,7 +860,3 @@ spring.boot()
 const draw=renderer.render.bind(renderer)
 renderer.render=(world,camera)=>{if(world===scene&&camera===cam)updateSelection();return draw(world,camera)}
 }
-
-
-
-

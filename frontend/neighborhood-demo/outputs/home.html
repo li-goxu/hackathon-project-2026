@@ -1,6 +1,6 @@
 <!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>留一截春天 · 203 室</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#251f19;color:#fff6de;font:14px/1.55 system-ui;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:22px 3vw;pointer-events:none;text-shadow:0 1px 5px #1118}header{top:0;background:linear-gradient(#140f0b85,transparent)}footer{bottom:0;background:linear-gradient(transparent,#140f0ba6);font-size:13px}button{background:#231c1777;color:inherit;border:1px solid #fff5;border-radius:24px;padding:9px 17px;cursor:pointer;pointer-events:auto;margin-left:7px;font:inherit}button:hover{background:#fff5de;color:#31281c}strong{font:22px Georgia,serif;letter-spacing:3px}small{margin-left:15px;letter-spacing:3px}body.clean header,body.clean footer{display:none}#wait{position:fixed;inset:0;background:#2d241d;display:grid;place-items:center;letter-spacing:.4em} @media(max-width:710px){footer span,small{display:none}button{font-size:12px;padding:7px 10px}}</style>
-<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><button id=light>午后 · 切换晨光</button><button id=tidy hidden>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在做梦…</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
+<style>*{box-sizing:border-box}body{margin:0;background:#251f19;color:#fff6de;font:14px/1.55 system-ui;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:22px 3vw;pointer-events:none;text-shadow:0 1px 5px #1118}header{top:0;background:linear-gradient(#140f0b85,transparent)}footer{bottom:0;background:linear-gradient(transparent,#140f0ba6);font-size:13px}button{background:#231c1777;color:inherit;border:1px solid #fff5;border-radius:24px;padding:9px 17px;cursor:pointer;pointer-events:auto;margin-left:7px;font:inherit}button:hover{background:#fff5de;color:#31281c}#light{display:inline-block;background:#231c1777;border:1px solid #fff5;border-radius:24px;padding:9px 17px;margin-left:7px}strong{font:22px Georgia,serif;letter-spacing:3px}small{margin-left:15px;letter-spacing:3px}body.clean header,body.clean footer{display:none}#wait{position:fixed;inset:0;background:#2d241d;display:grid;place-items:center;letter-spacing:.4em} @media(max-width:710px){footer span,small{display:none}button{font-size:12px;padding:7px 10px}}</style>
+<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><span id=light>18:00 · 黄昏</span><button id=tidy hidden>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在做梦…</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
@@ -76006,6 +76006,41 @@ sun.shadow.normalBias = .004;
 const bounce = new T.HemisphereLight(0xfff4df, 0xeeb784, .58), windowLight = new T.PointLight(0xffedd5, 6, 7);
 windowLight.position.set(1.4, 1.95, -.64);
 scene.add(bounce, windowLight);
+const windowSkyCanvas = canvas(), windowSky = windowSkyCanvas.canvas.getContext('2d');
+const windowSkyTexture = new T.CanvasTexture(windowSkyCanvas.canvas);
+windowSkyTexture.colorSpace = T.SRGBColorSpace;
+const windowSkyMaterial = new T.MeshBasicMaterial({ map: windowSkyTexture, side: T.DoubleSide });
+const windowSkyPanel = obj(new T.PlaneGeometry(2.01, 1.72), windowSkyMaterial, 2.035, 1.7, -.685);
+windowSkyPanel.rotation.y = PI / 2;
+const ceilingLamp = new T.Group();
+ceilingLamp.position.set(-.55, 2.82, .48);
+scene.add(ceilingLamp);
+const lampMetal = new T.MeshStandardMaterial({ color: 0x9b805b, metalness: .55, roughness: .38 });
+const lampShade = new T.MeshStandardMaterial({ color: 0xe7dfc9, roughness: .42 });
+const lampBulbMaterial = new T.MeshStandardMaterial({ color: 0xffe6ad, emissive: 0xffc56f, emissiveIntensity: .025, roughness: .28 });
+cyl(lampMetal, 0, .04, 0, .14, .04, .14, ceilingLamp);
+cyl(lampShade, 0, -.01, 0, .24, .08, .16, ceilingLamp);
+const lampBulb = cyl(lampBulbMaterial, 0, -.085, 0, .13, .035, .13, ceilingLamp);
+const roomLampLight = new T.PointLight(0xffd4a0, 0, 8, 1.5);
+roomLampLight.position.set(-.55, 2.53, .48);
+scene.add(roomLampLight);
+const roomLampSwitch = new T.Group();
+roomLampSwitch.position.set(-.96, 1.2, 2.97);
+scene.add(roomLampSwitch);
+box(0x55473a, 0, 0, 0, .14, .19, .035, .009, roomLampSwitch);
+box(0xe3d6bd, 0, 0, -.021, .105, .15, .015, .006, roomLampSwitch);
+const roomSwitchSlot = box(0x594f43, 0, 0, -.031, .05, .087, .008, .003, roomLampSwitch);
+const roomSwitchLever = box(brass, 0, -.026, -.04, .043, .058, .016, .006, roomLampSwitch);
+let roomLampOn = false;
+const roomSwitchSystems = [];
+const roomSwitchableLights = [[], [], []];
+function toggleRoomLamp() {
+    roomLampOn = !roomLampOn;
+    roomLampLight.intensity = roomLampOn ? 5.8 : 0;
+    lampBulbMaterial.emissiveIntensity = roomLampOn ? 1.5 : .025;
+    roomSwitchLever.position.y = roomLampOn ? .026 : -.026;
+    dirty = true;
+}
 function cloth(col, pattern = '') {
     const g = canvas();
     g.fillStyle = col;
@@ -76095,7 +76130,7 @@ for (let side of [-1, 1]) {
         const x = u * 2 - 1, z = v * 2 - 1, f = Math.max(0, (1 - x * x) * (1 - z * z)) ** .42;
         return new V(-.065 + .477 * x + .03 * z, .692 - .035 * z - .043 * (1 - f) + side * (.139 * f - .037 * exp(-5 * (x * x + z * z)) + .009 * sin(43 * x + z * 4) * z * z * f + .01 * sin(22 * z) * x * x * f), -1.54 + z * .303 - .04 * x);
     };
-    fabric(pillow, white,  70,46);
+    fabric(pillow, white, 70, 46);
     if (side === 1)
         seam(pillow, 0xad9273, .004, scene);
 }
@@ -76111,7 +76146,7 @@ for (let clean of [false, true]) {
         let drop = Math.max(0, abs(x) - .757, z - .216) * 1.6;
         return new V(x, .61 - drop + (.003 + .003 * +!clean) * sin(21 * x + 16 * z + 2 * sin(z * 6)) * sin(z * 13 - x * 6) * (.35 + .6 * u) + .005 * sin(46 * x + z * 20), z);
     };
-    fabric(sheet, linen,  86,100, blanketObject);
+    fabric(sheet, linen, 86, 100, blanketObject);
     seam(sheet, 0x465469, .004, blanketObject);
     const blanket = (u, v) => {
         let x = u * (clean ? 1.74 : 2.11) - (clean ? .87 : 1.25), z = (clean ? -1.12 : -.89 + .17 * cos(u * 6) + .055 * sin(12 * u)) * (1 - v) + v * (clean ? .215 : .355 + .08 * sin(9 * u));
@@ -76123,7 +76158,7 @@ for (let clean of [false, true]) {
         const fall = (d) => Math.hypot(.065, d) - .065;
         return new V(x + fall(left) - fall(right) + .047 * (sin(z * 15) + .25 * sin(33 * z)) * Math.min(1, left * 6), y - fall(left) * 1.39 - fall(right) - fall(end) * .86, z - fall(end) + .036 * sin(x * 22) * Math.min(1, end * 8));
     };
-    fabric(blanket, quilt,  162,140, blanketObject);
+    fabric(blanket, quilt, 162, 140, blanketObject);
     seam(blanket, 0x817349, .007, blanketObject);
 }
 // Fruit crate and reading corner
@@ -76251,53 +76286,148 @@ const paper = new T.CanvasTexture(calendar.canvas);
 paper.colorSpace = T.SRGBColorSpace;
 paper.anisotropy = 8;
 obj(new T.PlaneGeometry(.36, .43), new T.MeshStandardMaterial({ map: paper }), -1.38, 1.39, -1.99).rotation.z = .045;
+box(wood, -1.38, 1.613, -1.98, .386, .018, .027);
 const clockCanvas = canvas(), clock = clockCanvas.canvas.getContext('2d');
-clock.fillStyle = '#f8f5e9';
-clock.fillRect(0, 0, 512, 512);
-clock.translate(256, 256);
-clock.strokeStyle = '#4a4037';
-clock.lineWidth = 6;
-clock.beginPath();
-clock.arc(0, 0, 238, 0, PI * 2);
-clock.stroke();
-clock.textAlign = 'center';
-clock.textBaseline = 'middle';
-clock.fillStyle = '#332d29';
-clock.font = 'bold 39px Georgia';
-for (let n = 1; n <= 12; n++) {
-    let a = n * PI / 6;
-    clock.fillText(String(n), 180 * sin(a), -180 * cos(a));
-}
-for (let n = 0; n < 60; n++) {
-    let a = n * PI / 30, inner = n % 5 ? 214 : 202, outer = 232;
-    clock.lineWidth = n % 5 ? 2 : 5;
-    clock.beginPath();
-    clock.moveTo(inner * sin(a), -inner * cos(a));
-    clock.lineTo(outer * sin(a), -outer * cos(a));
-    clock.stroke();
-}
-clock.strokeStyle = '#282623';
-clock.lineWidth = 9;
-clock.lineCap = 'round';
-clock.beginPath();
-clock.moveTo(0, 8);
-clock.lineTo(0, -167);
-clock.stroke();
-clock.lineWidth = 12;
-clock.beginPath();
-clock.moveTo(0, 8);
-clock.lineTo(0, 126);
-clock.stroke();
-clock.fillStyle = '#a95b39';
-clock.beginPath();
-clock.arc(0, 0, 15, 0, PI * 2);
-clock.fill();
-clock.lineCap = 'butt';
+const WORLD_DAY_MS = 20 * 60 * 1000, WORLD_START_MINUTES = 18 * 60, worldClockEpoch = performance.now();
+let clockStamp = -1;
+let worldMinutes;
 const clockTexture = new T.CanvasTexture(clockCanvas.canvas);
 clockTexture.colorSpace = T.SRGBColorSpace;
+function paintClock(minutes) {
+    clock.setTransform(1, 0, 0, 1, 0, 0);
+    clock.clearRect(0, 0, 512, 512);
+    clock.fillStyle = '#f8f5e9';
+    clock.fillRect(0, 0, 512, 512);
+    clock.translate(256, 256);
+    clock.strokeStyle = '#4a4037';
+    clock.lineWidth = 6;
+    clock.beginPath();
+    clock.arc(0, 0, 238, 0, PI * 2);
+    clock.stroke();
+    clock.textAlign = 'center';
+    clock.textBaseline = 'middle';
+    clock.fillStyle = '#332d29';
+    clock.font = 'bold 39px Georgia';
+    for (let n = 1; n <= 12; n++) {
+        let a = n * PI / 6;
+        clock.fillText(String(n), 180 * sin(a), -180 * cos(a));
+    }
+    for (let n = 0; n < 60; n++) {
+        let a = n * PI / 30, inner = n % 5 ? 214 : 202, outer = 232;
+        clock.lineWidth = n % 5 ? 2 : 5;
+        clock.beginPath();
+        clock.moveTo(inner * sin(a), -inner * cos(a));
+        clock.lineTo(outer * sin(a), -outer * cos(a));
+        clock.stroke();
+    }
+    const hour = (minutes / 60) % 12;
+    clock.strokeStyle = '#282623';
+    clock.lineCap = 'round';
+    clock.lineWidth = 12;
+    clock.beginPath();
+    clock.moveTo(0, 8);
+    clock.lineTo(112 * sin(hour * PI / 6), -112 * cos(hour * PI / 6));
+    clock.stroke();
+    clock.fillStyle = '#a95b39';
+    clock.beginPath();
+    clock.arc(0, 0, 15, 0, PI * 2);
+    clock.fill();
+    clock.lineCap = 'butt';
+    clockTexture.needsUpdate = true;
+}
 obj(new T.CircleGeometry(.3, 80), new T.MeshStandardMaterial({ map: clockTexture }), -.72, 1.55, -1.985);
+const WORLD_DAY_MINUTES = 1440;
+function daylightAt(minutes) {
+    const h = (((minutes % WORLD_DAY_MINUTES) + WORLD_DAY_MINUTES) % WORLD_DAY_MINUTES) / 60;
+    if (h < 8 || h >= 19)
+        return 0;
+    if (h < 17)
+        return 1;
+    return (19 - h) / 2;
+}
+let windowSkyStamp = -1;
+function paintWindowSky(minutes) {
+    const h = minutes / 60, night = h < 8 || h >= 19, dusk = h >= 17 && h < 19;
+    const dayTop = new T.Color(0x8ab5ce), dayHorizon = new T.Color(0xd8d8c8), dayFar = new T.Color(0x788e96), dayNear = new T.Color(0x52666d);
+    const duskTop = new T.Color(0xd47b58), duskHorizon = new T.Color(0xf0b778), duskFar = new T.Color(0x765046), duskNear = new T.Color(0x4b3234);
+    const nightTop = new T.Color(0x122039), nightHorizon = new T.Color(0x36425b), nightFar = new T.Color(0x172233), nightNear = new T.Color(0x0d1523);
+    let top, horizon, far, near;
+    if (night) {
+        top = nightTop;
+        horizon = nightHorizon;
+        far = nightFar;
+        near = nightNear;
+    }
+    else if (!dusk) {
+        top = dayTop;
+        horizon = dayHorizon;
+        far = dayFar;
+        near = dayNear;
+    }
+    else {
+        const t = h < 18 ? h - 17 : h - 18, a = h < 18 ? dayTop : duskTop, b = h < 18 ? duskTop : nightTop;
+        top = a.clone().lerp(b, t);
+        horizon = (h < 18 ? dayHorizon : duskHorizon).clone().lerp(h < 18 ? duskHorizon : nightHorizon, t);
+        far = (h < 18 ? dayFar : duskFar).clone().lerp(h < 18 ? duskFar : nightFar, t);
+        near = (h < 18 ? dayNear : duskNear).clone().lerp(h < 18 ? duskNear : nightNear, t);
+    }
+    const gradient = windowSky.createLinearGradient(0, 0, 0, 512);
+    gradient.addColorStop(0, top.getStyle());
+    gradient.addColorStop(.68, horizon.getStyle());
+    gradient.addColorStop(1, near.getStyle());
+    windowSky.fillStyle = gradient;
+    windowSky.fillRect(0, 0, 512, 512);
+    windowSky.fillStyle = far.getStyle();
+    for (const [x, w, hgt] of [[0, 70, 104], [58, 58, 148], [108, 90, 92], [184, 65, 126], [244, 74, 78], [308, 88, 142], [383, 68, 102], [440, 72, 162]])
+        windowSky.fillRect(x, 512 - hgt, w, hgt);
+    windowSky.fillStyle = near.getStyle();
+    for (const [x, w, hgt] of [[0, 84, 58], [76, 62, 94], [131, 87, 62], [211, 96, 83], [301, 79, 50], [370, 80, 73], [444, 68, 58]])
+        windowSky.fillRect(x, 512 - hgt, w, hgt);
+    if (night) {
+        windowSky.fillStyle = '#d9d4bc';
+        windowSky.beginPath();
+        windowSky.arc(404, 115, 20, 0, PI * 2);
+        windowSky.fill();
+        windowSky.fillStyle = '#e8e4ce';
+        for (const [x, y] of [[56, 73], [132, 119], [206, 54], [287, 91], [352, 185], [462, 63], [489, 148]])
+            windowSky.fillRect(x, y, 3, 3);
+    }
+    else if (dusk) {
+        windowSky.fillStyle = '#f7c17e';
+        windowSky.beginPath();
+        windowSky.arc(392, 314, 24, 0, PI * 2);
+        windowSky.fill();
+    }
+    if (night || h >= 18) {
+        windowSky.fillStyle = '#e8c988';
+        for (const [x, y] of [[18, 426], [44, 452], [96, 408], [158, 467], [236, 439], [265, 480], [323, 405], [346, 459], [418, 432], [479, 460]])
+            windowSky.fillRect(x, y, 5, 7);
+    }
+    windowSkyTexture.needsUpdate = true;
+}
+function formatWorldTime(minutes) {
+    const h = Math.floor(minutes / 60) % 24, m = Math.floor(minutes % 60);
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+let windowTransmission = .38;
+function updateWorldLighting(minutes) {
+    const daylight = daylightAt(minutes), dusk = daylight > 0 && daylight < 1;
+    if (windowSkyStamp < 0 || Math.abs(minutes - windowSkyStamp) >= 1) {
+        windowSkyStamp = minutes;
+        paintWindowSky(minutes);
+    }
+    sun.intensity = .04 + 4.96 * daylight * windowTransmission;
+    sun.color.setHex(daylight === 0 ? 0x65749a : dusk ? 0xd89173 : 0xffdda1);
+    bounce.intensity = .58;
+    bounce.color.setHex(0xfff4df);
+    windowLight.intensity = .12 + 5.88 * daylight * windowTransmission;
+    windowLight.color.setHex(daylight === 0 ? 0x7383a5 : dusk ? 0xffd3ad : 0xffedd5);
+    scene.backgroundIntensity = .02 + .42 * daylight;
+    scene.environmentIntensity = .29;
+    $('#light').textContent = formatWorldTime(minutes) + ' · ' + (daylight === 0 ? '夜晚' : dusk ? '黄昏' : '白天');
+}
 obj(new T.TorusGeometry(.3, .018, 12, 80), brass, -.72, 1.55, -1.975);
-box(wood, -1.38, 1.613, -1.98, .386, .018, .027);
+paintClock(WORLD_START_MINUTES);
 for (let j = 0; j < 3; j++) {
     const z = 1.26 + j * .16;
     box(wood, 1.82, 1.6, z, .09, .086, .16);
@@ -76343,7 +76473,7 @@ for (const o of scene.children) {
 scene.backgroundRotation.y = 1.85;
 scene.environmentRotation.y = 1.85;
 const $ = (s) => document.querySelector(s);
-let yaw = 0, pitch = 0, dirty = true, cold = false, clean = false, drag = false;
+let yaw = 0, pitch = 0, dirty = true, clean = false, drag = false;
 function aim(x, y, z, target, fov) {
     cam.position.set(x, y, z);
     cam.lookAt(target);
@@ -76381,23 +76511,11 @@ function tidy() {
 }
 neat.visible = false;
 $('#tidy').onclick = tidy;
-function light() {
-    cold = !cold;
-    sun.intensity = cold ? .38 : 5;
-    sun.color.set(cold ? 0xcfe2ff : 0xffdda1);
-    bounce.color.set(cold ? 0xb3c9ef : 0xfff4df);
-    windowLight.color.set(cold ? 0xa6c9ff : 0xffedd5);
-    scene.backgroundIntensity = cold ? .97 : 1.65;
-    $('#light').innerText = cold ? '清晨 · 切换午后' : '午后 · 切换晨光';
-    dirty = true;
-}
-$('#light').onclick = light;
 const keys = new Set();
 onkeydown = e => { keys.add(e.code); if (e.repeat)
     return; if (e.code === 'KeyH')
     document.body.classList.toggle('clean'); if (e.code === 'KeyE')
-    tidy(); if (e.code === 'KeyL')
-    light(); if (e.code === 'KeyR')
+    tidy(); if (e.code === 'KeyR')
     reset(); };
 onkeyup = e => keys.delete(e.code);
 onblur = () => keys.clear();
@@ -76416,6 +76534,13 @@ let last = performance.now(), loaded = false;
 function frame(t) {
     const dt = Math.min((t - last) / 1000, .08);
     last = t;
+    const minutes = worldMinutes(t);
+    if (clockStamp < 0 || Math.abs(minutes - clockStamp) > .04) {
+        clockStamp = minutes;
+        paintClock(minutes);
+        updateWorldLighting(minutes);
+        dirty = true;
+    }
     const k = (s) => +keys.has(s), f = k('KeyW') - k('KeyS'), r = k('KeyD') - k('KeyA'), d = dt * 1.7 / Math.max(1, Math.hypot(f, r)), p = cam.position;
     if (f || r) {
         let x = p.x + d * (cos(yaw) * r - sin(yaw) * f), z = p.z - d * (sin(yaw) * r + cos(yaw) * f);
@@ -76440,9 +76565,21 @@ const rooms=[scene.children.slice(),[],[]],home=scene.children.slice()
 scene.clear()
 const enamel=0xe5dcc6,iron=0x353631,green=real('wall',0x718d83,2,1),pine=real('wood',0xa26740),white=new T.MeshBasicMaterial({color:new T.Color(5,5,5)}),B=box,C=cyl
 function lamp(x,y,z,power,c=0xffd697){
- let l=new T.PointLight(c,power,9,2);scene.add(l);l.position.set(x,y,z);l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.00025;l.shadow.normalBias=.009
+ let l=new T.PointLight(c,power,9,2);l.userData.roomLightIntensity=power;scene.add(l);l.position.set(x,y,z);l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.00025;l.shadow.normalBias=.009
 }
-function shell(w,d){
+function addRoomLamp(room,w,x,z,switchZ){
+ let metal=new T.MeshStandardMaterial({color:0x9b805b,metalness:.52,roughness:.4})
+ let shade=new T.MeshStandardMaterial({color:0xe7dfc9,roughness:.43})
+ let bulbMaterial=new T.MeshStandardMaterial({color:0xffe6ad,emissive:0xffc56f,emissiveIntensity:1.5,roughness:.28})
+ const fixture=new T.Group();fixture.position.set(x,2.82,z);scene.add(fixture)
+ C(metal,0,.04,0,.14,.04,.14,fixture);C(shade,0,-.01,0,.24,.08,.16,fixture);C(bulbMaterial,0,-.085,0,.13,.035,.13,fixture)
+ const root=new T.Group();root.position.set(-w/2+.055,1.2,switchZ);root.rotation.y=-Math.PI/2;scene.add(root)
+ B(0x55473a,0,0,0,.14,.19,.035,.009,root);B(0xe3d6bd,0,0,-.021,.105,.15,.015,.006,root)
+ B(0x594f43,0,0,-.031,.05,.087,.008,.003,root)
+ const lever=B(0xc49b66,0,-.026,-.04,.043,.058,.016,.006,root)
+ roomSwitchSystems[room]={root,lever,bulbMaterial}
+}
+function shell(w,d,room){
  B(floor,0,-.06,0,w,.12,d,0);B(enamel,0,3,0,w,.12,d,0)
  scene.add(new T.HemisphereLight(0xffefdb,0xb4a48a,.66))
  for(let i of [-1,1]){
@@ -76463,10 +76600,11 @@ function shell(w,d){
  }
  if(w!==10)B(wall,-w/2,1.5,0,.1,3,d,0)
  B(wall,w/2,.43,0,.1,.86,d,0);B(wall,w/2,2.8,0,.1,.4,d,0)
- B(white,w/2,1.73,0,.03,1.74,d,0).castShadow=false
+ const skyPane=obj(new T.PlaneGeometry(d,1.74),windowSkyMaterial,w/2,1.73,0)
+ skyPane.rotation.y=PI/2;skyPane.castShadow=false;skyPane.receiveShadow=false
  for(let z=-d/2;z<=d/2+.01;z+=d/4)B(enamel,w/2-.06,1.74,z,.12,1.8,.065)
  for(let y of [.86,2.16,2.6])B(enamel,w/2-.09,y,0,.22,.065,d)
- lamp(w/2-.36,2,0,12,0xfff5e7)
+ lamp(w/2-.36,2,0,12,0xfff5e7);addRoomLamp(room,w,w/2-.36,0,room===1?.39:1.65)
 }
 let door203,door204,wangPivot
 function door(x,num,s,z=1.22*s){
@@ -76506,7 +76644,7 @@ function plant(x,y,z,k){
  o.scale.set(.064*k,v.length(),.017*k);o.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize())
  }
 }
-shell(10,2.6)
+shell(10,2.6,1)
 for(let i of [-1,1]){
  door(i*2,i<0?'204':'202',-1);door(i*2,i<0?'203':'201',1)
  C(brass,i*2,2.89,0,.23,.09);C(white,i*2,2.83,0,.19,.055);lamp(i*2,2.57,0,5)
@@ -76519,8 +76657,8 @@ for(let i=0;i<6;i++){let x=i%3*.39-.39,y=1.47+.33*Math.floor(i/3)
  for(let j=0;j<6;j++)B(0x978970,x,y+.07-j*.024,-1.095,.17,.006,.002,0)
 }
 for(let x of [-3.04,-2.61,2.77]){B(0xa37b52,x,.19,-.97,.39,.38,.39);B(0xc29862,x,.19,-.97,.071,.385,.397);B(enamel,x+.07,.24,-.768,.11,.06,.005)}
-rooms[1]=scene.children.slice();scene.clear()
-shell(6,5)
+rooms[1]=scene.children.slice();roomSwitchableLights[1]=scene.children.filter(o=>o instanceof T.PointLight&&o.userData.roomLightIntensity!==undefined);scene.clear()
+shell(6,5,2)
 for(let z of [-1.99,1.99])B(wall,2.92,1.75,z,.16,1.8,1.04)
 for(let j=0;j<8;j++){
  let x=-1.9+j*.565
@@ -76566,7 +76704,7 @@ C(0x526363,.93,.885,.38,.191,.129,.107)
 for(let i=0;i<6;i++)obj(new T.SphereGeometry(.066,24,16),i%2?0xe29329:0xb34321,.93+.1*cos(i*1.26),.967+(i===5?.09:0),.38+.1*sin(i*1.26))
 C(iron,.45,2.56,.38,.009,.79);C(0x315048,.45,2.09,.38,.075,.24,.32);C(white,.45,1.97,.38,.298,.015);lamp(.45,1.85,.38,4)
 plant(2.45,0,1.84,1.52)
-rooms[2]=scene.children.slice()
+rooms[2]=scene.children.slice();roomSwitchableLights[2]=scene.children.filter(o=>o instanceof T.PointLight&&o.userData.roomLightIntensity!==undefined)
 let room=0
 const oldBlock=blocked
 blocked=(x,z)=>room===0?oldBlock(x,z):room===1?Math.abs(x)>4.19||Math.abs(z)>.64:Math.abs(x)>2.66||z< -1.26||z>2.18||x>-.65&&x<1.55&&z>-.81&&z<1.57||x>1.93&&z>1.25
@@ -76631,7 +76769,7 @@ let metInside=false,npcSteps=0,entering=false,doorWalk=false,doorOpen=0
 const entrySpot={id:'entry',x:-1.69,z:1.29,direct:true,speed:.85,clearance:.48}
 const radioSpot={id:'radio',x:-1.73,z:-.27,speed:.82,clearance:.5}
 const nearSpot=(spot,d)=>Math.hypot(npc.position.x-spot.x,npc.position.z-spot.z)<d
-function addRoom(n,fn){scene.clear();fn();rooms[n].push(...scene.children);scene.clear()}
+function addRoom(n,fn){scene.clear();fn();rooms[n].push(...scene.children);roomSwitchableLights[n].push(...scene.children.filter(o=>o instanceof T.PointLight&&o.userData.roomLightIntensity!==undefined));scene.clear()}
 function print(x,y,z,w,h,lines,color='#402b1d',paper='#f2dfb9'){
  let g=canvas(512);g.fillStyle=paper;g.fillRect(0,0,512,512);g.textAlign='center';g.fillStyle=color
  lines.forEach((l,i)=>{g.font='bold '+Math.min(330/lines.length,445/l.length)+'px sans-serif';g.fillText(l,256,(i+.72)*512/lines.length)})
@@ -76648,7 +76786,7 @@ addRoom(1,()=>{
  B(0x6b4127,0,.095,.205,.43,.012,.004,0,parcel)
 })
 addRoom(2,()=>{
- let fill=new T.PointLight(0xffead6,2.1,3);fill.position.set(-1.65,1.85,.65);scene.add(fill);ao(-.94,.012,-.56,1,.74);contactShadow=scene.children.at(-1)
+ let fill=new T.PointLight(0xffead6,2.1,3);fill.userData.roomLightIntensity=2.1;fill.position.set(-1.65,1.85,.65);scene.add(fill);ao(-.94,.012,-.56,1,.74);contactShadow=scene.children.at(-1)
  // wall calendar and sideboard
  B(pine,-2.63,.414,.52,.53,.82,1.48)
  B(wood,-2.61,.84,.52,.61,.055,1.57)
@@ -76953,8 +77091,8 @@ function updateSelection(){
 function start(){
  if(spring.blocked||spring.scripted)return
  if(paused||modeUI)return
- if(focusMove){if(!active)return;focusMove=null}
- if(busy||!loaded||(!pick()&&!toys.carrying))return
+ if(focusMove){if(!active&&!toys.selected)return;focusMove=null}
+ if(busy||!loaded||(!pick()&&!toys.carrying&&!toys.selected))return
  audioOn()
  if(toys.interact()||stage===10)return
  continueStory()
@@ -77011,8 +77149,8 @@ function act(){
  if(action===7){scene.add(tray);tray.visible=true;perform(0)}
  function animate(t){
  let u=Math.min(1,(t-at)/({0:900,1:1150,2:1000,3:1050,5:1600,6:1800,7:1550,8:1400,9:1050,11:900,12:1050}[action]||1200)),a=(1-cos(PI*u))/2,b=sin(PI*u)
- 
- 
+
+
 
  if(action===6||action===7){
   const lean=action===7?.78*smooth(u/.34)*(1-smooth((u-.42)/.49)):.26*smooth(u/.25)*(1-smooth((u-.25)/.32))
@@ -77038,12 +77176,12 @@ function act(){
   rooms[2].push(parcel);remember("box","你帮忙把箱子送进屋")
   cancelDialogue()
  }
- 
- 
+
+
  if(action===12){tray.userData.foreground=false;facts.add("meal")}
  stage=action===1&&room===2?3:({5:6,7:11,11:12,12:9})[action]??(stage+1)
  focusTask(stage===11||action===1)
- 
+
  if(stage===11||stage===12)placeMeal(t)
  if(stage===10)notice('Q 查看附近物件')
  view.style.opacity='1';busy=false
@@ -77767,7 +77905,7 @@ function installPlay(){let hotMusic;
  b.textContent=label(e);b.append(em);list.append(b)
  b.onclick=()=>{opened=false;menu();chosen=e;const d=where(e).sub(cam.position),gap=Math.atan2(-d.x,-d.z)-yaw
  focusMove={at:performance.now(),yaw,pitch,gap:Math.atan2(sin(gap),cos(gap)),tilt:Math.atan2(d.y,Math.hypot(d.x,d.z))}
- say(label(e)+'　·　靠近后按 E',2100)}
+ say(label(e)+'　·　按 E 互动',2100)}
  }
  }
  function tween(t,fn){anims.push({at:clock,t,fn})}
@@ -77865,8 +78003,7 @@ function installPlay(){let hotMusic;
  const blinds=find(0,p=>Math.abs(p.x-1.745)<.001)
  let shut=true
  blinds.forEach(o=>o.rotation.z=-1.48)
- sun.intensity=.45
- bind(0,blinds,'转动百叶窗',()=>{shut=!shut;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;sun.intensity=5-4.55*(shut?u:1-u)})},[1.74,1.93,-.67],3.1)
+ bind(0,blinds,'转动百叶窗',()=>{shut=!shut;const start=windowTransmission,target=shut ? .38 : 1;tween(.44,u=>{for(let o of blinds)o.rotation.z=-.05-(shut?u:1-u)*1.43;windowTransmission=start+(target-start)*u;updateWorldLighting(worldMinutes(performance.now()))})},[1.74,1.93,-.67],3.1)
  const cal=find(0,p=>Math.abs(p.x+1.38)<.002&&p.z<-1.96)
  bind(0,cal,'翻看日历',()=>say('4 月 10 日　·　给爸妈打电话。下面又补了一行：别忘了自己吃饭。',4500),[-1.38,1.39,-1.99],3)
  bind(0,find(0,p=>p.x< -2.9&&p.y>1.3&&p.y<1.8&&p.z<-.1),'看留言板',()=>say('隔壁陈伯留的字：木琴从左往右数，先试试 1、3、5。'),[-2.92,1.47,-1.08])
@@ -78050,6 +78187,7 @@ function installPlay(){let hotMusic;
  dirty=true
  }
  function interact(){
+ if(chosen&&visible(chosen)&&cam.position.distanceTo(where(chosen))<=chosen.range)current=chosen
  if(current?.wardrobe&&held?.kind==='sock'){releaseObject('wardrobe');return true}
   if(current?.stairs){opened=false;menu();current.run();return true}
  if(current===personEntry){charge=0;power.hidden=true;aimDots.removeFromParent();opened=false;menu();converse();return true}
@@ -78130,6 +78268,20 @@ function installPlay(){let hotMusic;
  tone(173,88,.25,.033)
  },[-2.17,1.21,2.36],2.5)
  closet.highlight=wardrobe.handles;closet.always=true;closet.wardrobe=true
+ const bedroomLamp=bind(0,roomLampSwitch,()=>roomLampOn?'关掉房间灯':'打开房间灯',toggleRoomLamp,[-.96,1.2,2.46],3.2)
+ bedroomLamp.highlight=[roomSwitchLever];bedroomLamp.always=true
+ roomSwitchSystems.forEach((system,room)=>{
+ if(!system)return
+ let on=true
+ const roomName=room===1?'走廊':room===2?'陈伯家':'房间'
+ const item=bind(room,system.root,()=>on?'关掉'+roomName+'的灯':'打开'+roomName+'的灯',()=>{
+  on=!on
+  for(const light of roomSwitchableLights[room])light.intensity=on?light.userData.roomLightIntensity:0
+  system.bulbMaterial.emissiveIntensity=on?1.5:.025;system.lever.position.y=on?.026:-.026
+  say(roomName+'的灯已'+(on?'打开':'关闭'));dirty=true
+ },[system.root.position.x,1.2,system.root.position.z],3.2)
+ item.highlight=[system.lever];item.always=true
+ })
  panel.querySelector('p').textContent='抱纸箱时 X 原地放下，瞄准后 E 再抱起。对准陈伯按 E 查看关系，方向键选择，E 确认，Esc 返回。收音机可用滚轮调台。饭后自由探索，Shift + N 重开。金色是主线，薄荷绿是可选互动。Q 选择附近物件，B 拿球，空格蓄力松开投出，E 放下，X 归位。卧室木琴可用 Z 和数字键，厨房水果可按 F 吃掉。'
  function give(){
   if(!held)return
@@ -78153,7 +78305,7 @@ function installPlay(){let hotMusic;
   }else if(watered){watered=false;can.position.set(.56,1.001,-1.96);can.rotation.z=0}
  }
  return {get bedMade(){return blanketInteraction.made},makeBed(){flattenBlanket();blanketInteraction.made=true},explore(){opened=!opened;menu()},before,check,selection,interact,frame,control,bind,movable,add:addRoom,give,animateJob,
- get held(){return held},get fridgeOpen(){return fridgeState},closeFridge(){if(fridgeState)fridgeJob.run()},get item(){return current},get carrying(){return !!held}}
+ get held(){return held},get fridgeOpen(){return fridgeState},closeFridge(){if(fridgeState)fridgeJob.run()},get item(){return current},get carrying(){return !!held},get selected(){return !!chosen&&visible(chosen)&&cam.position.distanceTo(where(chosen))<=chosen.range}}
 }
 const toys=installPlay()
 
@@ -78390,7 +78542,7 @@ function makeGift(x,y,z){
  return o
 }
 lifeAdd(0,()=>{
- const tin=cluster(-2.52,.904,-1.53)
+ const tin=cluster(-2.825,.896,-.49)
  C(0x325e51,0,0,0,.064,.178,.064,tin);C(0xddb677,0,.082,0,.068,.026,.068,tin)
  B(0xedd8a8,.061,0,0,.008,.066,.053,.002,tin)
  lifeMovable(0,tin,'茶叶',.092,'tea')
@@ -80094,7 +80246,7 @@ const days=(()=>{
  }
  function tick(dt){
   if(stage!==10||document.hidden||paused||busy||modeUI)return
-  minutes+=dt*3;awake+=dt;day=1+Math.floor(minutes/1440);hour=minutes%1440/60
+  minutes+=dt*WORLD_DAY_MINUTES*1000/WORLD_DAY_MS;awake+=dt;day=1+Math.floor(minutes/1440);hour=minutes%1440/60
   clock.hidden=false
   const raining=hour>=20&&hour<21.5
   if(raining&&!weather){
@@ -80108,10 +80260,10 @@ const days=(()=>{
    }
   }
   weather=raining
-  const night=hour<6||hour>=19
+  const night=hour<8||hour>=19
   shade.style.background=night?'#0b18434d':hour>=17?'#ff913911':'transparent'
   const pad=n=>String(n).padStart(2,'0')
-  timeLabel='第 '+day+' 天　'+pad(Math.floor(hour))+':'+pad(Math.floor(minutes%60/5)*5)+(weather?'　雨':night?'　夜':'')
+  timeLabel='第 '+day+' 天　'+pad(Math.floor(hour))+':'+pad(Math.floor(minutes%60))+(weather?'　雨':night?'　夜':'')
   const label=timeLabel+(room===0?'　T 休息':'')
   if(clock.textContent!==label)clock.textContent=label
   if(day===2&&hour>=(spring.running?15:8)&&hour<22)once('party',()=>{
@@ -80162,7 +80314,7 @@ const days=(()=>{
   return [['王姨','对门那孩子，最近怎么样？'],story,['王姨','一个人住，也没人给他做饭。'],['陈伯','明天再多煮一碗。']]
  }
  return {tick,goal,hit,options,snack,ill,gossip,wake,sleepUntil,birthday,
-  get hour(){return hour},reserve(){props.extra.visible=true;setDay=day;inviteDay=day},
+  get worldMinutes(){return minutes%WORLD_DAY_MINUTES},get hour(){return hour},reserve(){props.extra.visible=true;setDay=day;inviteDay=day},
   snapshot(){return {minutes,supperCount,napDay,finished,lateMeals,thanks,party,sick,seen:[...seen]}},
   restore(s){
    ({minutes,supperCount,napDay,finished,lateMeals,thanks,party,sick}=s)
@@ -80174,6 +80326,7 @@ const days=(()=>{
   get celebrating(){return party&&day===2&&hour>=8&&hour<22},get napping(){return nap},get asleep(){return nap&&seated>.8},get dining(){return dinner},get day(){return day}}
 })()
 
+worldMinutes=()=>days.worldMinutes
 // The overlay observes simulation state. Opening it never starts a meeting or advances a clock.
 const community=(()=>{
  const panel=document.createElement('div')
@@ -80738,11 +80891,6 @@ spring.boot()
 const draw=renderer.render.bind(renderer)
 renderer.render=(world,camera)=>{if(world===scene&&camera===cam)updateSelection();return draw(world,camera)}
 }
-
-
-
-
-
 requestAnimationFrame(frame);
 
 })(mods["./main"]={});

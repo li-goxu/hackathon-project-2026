@@ -1,6 +1,6 @@
 <!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>留一截春天 · 203 室</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#251f19;color:#fff6de;font:14px/1.55 system-ui;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:22px 3vw;pointer-events:none;text-shadow:0 1px 5px #1118}header{top:0;background:linear-gradient(#140f0b85,transparent)}footer{bottom:0;background:linear-gradient(transparent,#140f0ba6);font-size:13px}button{background:#231c1777;color:inherit;border:1px solid #fff5;border-radius:24px;padding:9px 17px;cursor:pointer;pointer-events:auto;margin-left:7px;font:inherit}button:hover{background:#fff5de;color:#31281c}strong{font:22px Georgia,serif;letter-spacing:3px}small{margin-left:15px;letter-spacing:3px}body.clean header,body.clean footer{display:none}#wait{position:fixed;inset:0;background:#2d241d;display:grid;place-items:center;letter-spacing:.4em} @media(max-width:710px){footer span,small{display:none}button{font-size:12px;padding:7px 10px}}</style>
-<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><button id=light>午后 · 切换晨光</button><button id=tidy hidden>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在做梦…</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
+<style>*{box-sizing:border-box}body{margin:0;background:#251f19;color:#fff6de;font:14px/1.55 system-ui;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;width:100%;display:flex;align-items:center;justify-content:space-between;padding:22px 3vw;pointer-events:none;text-shadow:0 1px 5px #1118}header{top:0;background:linear-gradient(#140f0b85,transparent)}footer{bottom:0;background:linear-gradient(transparent,#140f0ba6);font-size:13px}button{background:#231c1777;color:inherit;border:1px solid #fff5;border-radius:24px;padding:9px 17px;cursor:pointer;pointer-events:auto;margin-left:7px;font:inherit}button:hover{background:#fff5de;color:#31281c}#light{display:inline-block;background:#231c1777;border:1px solid #fff5;border-radius:24px;padding:9px 17px;margin-left:7px}strong{font:22px Georgia,serif;letter-spacing:3px}small{margin-left:15px;letter-spacing:3px}body.clean header,body.clean footer{display:none}#wait{position:fixed;inset:0;background:#2d241d;display:grid;place-items:center;letter-spacing:.4em} @media(max-width:710px){footer span,small{display:none}button{font-size:12px;padding:7px 10px}}</style>
+<body><header><div><strong>203</strong> / <small>留一截春天</small></div><div><span id=light>18:00 · 黄昏</span><button id=tidy hidden>整理房间</button></div></header><footer><span>WASD 移动　·　拖动环顾　·　滚轮变焦　·　H 隐藏界面</span><div><button id=near>床边细看</button><button id=reset>回到门口</button></div></footer><div id=wait>正在做梦…</div><script>const mods={};function require(k){return mods[k]};(function(exports){/**
  * @license
  * Copyright 2010-2025 Three.js Authors
  * SPDX-License-Identifier: MIT
@@ -76006,6 +76006,41 @@ sun.shadow.normalBias = .004;
 const bounce = new T.HemisphereLight(0xfff4df, 0xeeb784, .58), windowLight = new T.PointLight(0xffedd5, 6, 7);
 windowLight.position.set(1.4, 1.95, -.64);
 scene.add(bounce, windowLight);
+const windowSkyCanvas = canvas(), windowSky = windowSkyCanvas.canvas.getContext('2d');
+const windowSkyTexture = new T.CanvasTexture(windowSkyCanvas.canvas);
+windowSkyTexture.colorSpace = T.SRGBColorSpace;
+const windowSkyMaterial = new T.MeshBasicMaterial({ map: windowSkyTexture, side: T.DoubleSide });
+const windowSkyPanel = obj(new T.PlaneGeometry(2.01, 1.72), windowSkyMaterial, 2.035, 1.7, -.685);
+windowSkyPanel.rotation.y = PI / 2;
+const ceilingLamp = new T.Group();
+ceilingLamp.position.set(-.55, 2.82, .48);
+scene.add(ceilingLamp);
+const lampMetal = new T.MeshStandardMaterial({ color: 0x9b805b, metalness: .55, roughness: .38 });
+const lampShade = new T.MeshStandardMaterial({ color: 0xe7dfc9, roughness: .42 });
+const lampBulbMaterial = new T.MeshStandardMaterial({ color: 0xffe6ad, emissive: 0xffc56f, emissiveIntensity: .025, roughness: .28 });
+cyl(lampMetal, 0, .04, 0, .14, .04, .14, ceilingLamp);
+cyl(lampShade, 0, -.01, 0, .24, .08, .16, ceilingLamp);
+const lampBulb = cyl(lampBulbMaterial, 0, -.085, 0, .13, .035, .13, ceilingLamp);
+const roomLampLight = new T.PointLight(0xffd4a0, 0, 8, 1.5);
+roomLampLight.position.set(-.55, 2.53, .48);
+scene.add(roomLampLight);
+const roomLampSwitch = new T.Group();
+roomLampSwitch.position.set(-.96, 1.2, 2.97);
+scene.add(roomLampSwitch);
+box(0x55473a, 0, 0, 0, .14, .19, .035, .009, roomLampSwitch);
+box(0xe3d6bd, 0, 0, -.021, .105, .15, .015, .006, roomLampSwitch);
+const roomSwitchSlot = box(0x594f43, 0, 0, -.031, .05, .087, .008, .003, roomLampSwitch);
+const roomSwitchLever = box(brass, 0, -.026, -.04, .043, .058, .016, .006, roomLampSwitch);
+let roomLampOn = false;
+const roomSwitchSystems = [];
+const roomSwitchableLights = [[], [], []];
+function toggleRoomLamp() {
+    roomLampOn = !roomLampOn;
+    roomLampLight.intensity = roomLampOn ? 5.8 : 0;
+    lampBulbMaterial.emissiveIntensity = roomLampOn ? 1.5 : .025;
+    roomSwitchLever.position.y = roomLampOn ? .026 : -.026;
+    dirty = true;
+}
 function cloth(col, pattern = '') {
     const g = canvas();
     g.fillStyle = col;
@@ -76095,7 +76130,7 @@ for (let side of [-1, 1]) {
         const x = u * 2 - 1, z = v * 2 - 1, f = Math.max(0, (1 - x * x) * (1 - z * z)) ** .42;
         return new V(-.065 + .477 * x + .03 * z, .692 - .035 * z - .043 * (1 - f) + side * (.139 * f - .037 * exp(-5 * (x * x + z * z)) + .009 * sin(43 * x + z * 4) * z * z * f + .01 * sin(22 * z) * x * x * f), -1.54 + z * .303 - .04 * x);
     };
-    fabric(pillow, white,  70,46);
+    fabric(pillow, white, 70, 46);
     if (side === 1)
         seam(pillow, 0xad9273, .004, scene);
 }
@@ -76111,7 +76146,7 @@ for (let clean of [false, true]) {
         let drop = Math.max(0, abs(x) - .757, z - .216) * 1.6;
         return new V(x, .61 - drop + (.003 + .003 * +!clean) * sin(21 * x + 16 * z + 2 * sin(z * 6)) * sin(z * 13 - x * 6) * (.35 + .6 * u) + .005 * sin(46 * x + z * 20), z);
     };
-    fabric(sheet, linen,  86,100, blanketObject);
+    fabric(sheet, linen, 86, 100, blanketObject);
     seam(sheet, 0x465469, .004, blanketObject);
     const blanket = (u, v) => {
         let x = u * (clean ? 1.74 : 2.11) - (clean ? .87 : 1.25), z = (clean ? -1.12 : -.89 + .17 * cos(u * 6) + .055 * sin(12 * u)) * (1 - v) + v * (clean ? .215 : .355 + .08 * sin(9 * u));
@@ -76123,7 +76158,7 @@ for (let clean of [false, true]) {
         const fall = (d) => Math.hypot(.065, d) - .065;
         return new V(x + fall(left) - fall(right) + .047 * (sin(z * 15) + .25 * sin(33 * z)) * Math.min(1, left * 6), y - fall(left) * 1.39 - fall(right) - fall(end) * .86, z - fall(end) + .036 * sin(x * 22) * Math.min(1, end * 8));
     };
-    fabric(blanket, quilt,  162,140, blanketObject);
+    fabric(blanket, quilt, 162, 140, blanketObject);
     seam(blanket, 0x817349, .007, blanketObject);
 }
 // Fruit crate and reading corner
@@ -76251,53 +76286,148 @@ const paper = new T.CanvasTexture(calendar.canvas);
 paper.colorSpace = T.SRGBColorSpace;
 paper.anisotropy = 8;
 obj(new T.PlaneGeometry(.36, .43), new T.MeshStandardMaterial({ map: paper }), -1.38, 1.39, -1.99).rotation.z = .045;
+box(wood, -1.38, 1.613, -1.98, .386, .018, .027);
 const clockCanvas = canvas(), clock = clockCanvas.canvas.getContext('2d');
-clock.fillStyle = '#f8f5e9';
-clock.fillRect(0, 0, 512, 512);
-clock.translate(256, 256);
-clock.strokeStyle = '#4a4037';
-clock.lineWidth = 6;
-clock.beginPath();
-clock.arc(0, 0, 238, 0, PI * 2);
-clock.stroke();
-clock.textAlign = 'center';
-clock.textBaseline = 'middle';
-clock.fillStyle = '#332d29';
-clock.font = 'bold 39px Georgia';
-for (let n = 1; n <= 12; n++) {
-    let a = n * PI / 6;
-    clock.fillText(String(n), 180 * sin(a), -180 * cos(a));
-}
-for (let n = 0; n < 60; n++) {
-    let a = n * PI / 30, inner = n % 5 ? 214 : 202, outer = 232;
-    clock.lineWidth = n % 5 ? 2 : 5;
-    clock.beginPath();
-    clock.moveTo(inner * sin(a), -inner * cos(a));
-    clock.lineTo(outer * sin(a), -outer * cos(a));
-    clock.stroke();
-}
-clock.strokeStyle = '#282623';
-clock.lineWidth = 9;
-clock.lineCap = 'round';
-clock.beginPath();
-clock.moveTo(0, 8);
-clock.lineTo(0, -167);
-clock.stroke();
-clock.lineWidth = 12;
-clock.beginPath();
-clock.moveTo(0, 8);
-clock.lineTo(0, 126);
-clock.stroke();
-clock.fillStyle = '#a95b39';
-clock.beginPath();
-clock.arc(0, 0, 15, 0, PI * 2);
-clock.fill();
-clock.lineCap = 'butt';
+const WORLD_DAY_MS = 20 * 60 * 1000, WORLD_START_MINUTES = 18 * 60, worldClockEpoch = performance.now();
+let clockStamp = -1;
+const worldMinutes = (now) => (WORLD_START_MINUTES + ((now - worldClockEpoch) % WORLD_DAY_MS) / WORLD_DAY_MS * 1440 + 1440) % 1440;
 const clockTexture = new T.CanvasTexture(clockCanvas.canvas);
 clockTexture.colorSpace = T.SRGBColorSpace;
+function paintClock(minutes) {
+    clock.setTransform(1, 0, 0, 1, 0, 0);
+    clock.clearRect(0, 0, 512, 512);
+    clock.fillStyle = '#f8f5e9';
+    clock.fillRect(0, 0, 512, 512);
+    clock.translate(256, 256);
+    clock.strokeStyle = '#4a4037';
+    clock.lineWidth = 6;
+    clock.beginPath();
+    clock.arc(0, 0, 238, 0, PI * 2);
+    clock.stroke();
+    clock.textAlign = 'center';
+    clock.textBaseline = 'middle';
+    clock.fillStyle = '#332d29';
+    clock.font = 'bold 39px Georgia';
+    for (let n = 1; n <= 12; n++) {
+        let a = n * PI / 6;
+        clock.fillText(String(n), 180 * sin(a), -180 * cos(a));
+    }
+    for (let n = 0; n < 60; n++) {
+        let a = n * PI / 30, inner = n % 5 ? 214 : 202, outer = 232;
+        clock.lineWidth = n % 5 ? 2 : 5;
+        clock.beginPath();
+        clock.moveTo(inner * sin(a), -inner * cos(a));
+        clock.lineTo(outer * sin(a), -outer * cos(a));
+        clock.stroke();
+    }
+    const hour = (minutes / 60) % 12;
+    clock.strokeStyle = '#282623';
+    clock.lineCap = 'round';
+    clock.lineWidth = 12;
+    clock.beginPath();
+    clock.moveTo(0, 8);
+    clock.lineTo(112 * sin(hour * PI / 6), -112 * cos(hour * PI / 6));
+    clock.stroke();
+    clock.fillStyle = '#a95b39';
+    clock.beginPath();
+    clock.arc(0, 0, 15, 0, PI * 2);
+    clock.fill();
+    clock.lineCap = 'butt';
+    clockTexture.needsUpdate = true;
+}
 obj(new T.CircleGeometry(.3, 80), new T.MeshStandardMaterial({ map: clockTexture }), -.72, 1.55, -1.985);
+const WORLD_DAY_MINUTES = 1440;
+function daylightAt(minutes) {
+    const h = (((minutes % WORLD_DAY_MINUTES) + WORLD_DAY_MINUTES) % WORLD_DAY_MINUTES) / 60;
+    if (h < 8 || h >= 19)
+        return 0;
+    if (h < 17)
+        return 1;
+    return (19 - h) / 2;
+}
+let windowSkyStamp = -1;
+function paintWindowSky(minutes) {
+    const h = minutes / 60, night = h < 8 || h >= 19, dusk = h >= 17 && h < 19;
+    const dayTop = new T.Color(0x8ab5ce), dayHorizon = new T.Color(0xd8d8c8), dayFar = new T.Color(0x788e96), dayNear = new T.Color(0x52666d);
+    const duskTop = new T.Color(0xd47b58), duskHorizon = new T.Color(0xf0b778), duskFar = new T.Color(0x765046), duskNear = new T.Color(0x4b3234);
+    const nightTop = new T.Color(0x122039), nightHorizon = new T.Color(0x36425b), nightFar = new T.Color(0x172233), nightNear = new T.Color(0x0d1523);
+    let top, horizon, far, near;
+    if (night) {
+        top = nightTop;
+        horizon = nightHorizon;
+        far = nightFar;
+        near = nightNear;
+    }
+    else if (!dusk) {
+        top = dayTop;
+        horizon = dayHorizon;
+        far = dayFar;
+        near = dayNear;
+    }
+    else {
+        const t = h < 18 ? h - 17 : h - 18, a = h < 18 ? dayTop : duskTop, b = h < 18 ? duskTop : nightTop;
+        top = a.clone().lerp(b, t);
+        horizon = (h < 18 ? dayHorizon : duskHorizon).clone().lerp(h < 18 ? duskHorizon : nightHorizon, t);
+        far = (h < 18 ? dayFar : duskFar).clone().lerp(h < 18 ? duskFar : nightFar, t);
+        near = (h < 18 ? dayNear : duskNear).clone().lerp(h < 18 ? duskNear : nightNear, t);
+    }
+    const gradient = windowSky.createLinearGradient(0, 0, 0, 512);
+    gradient.addColorStop(0, top.getStyle());
+    gradient.addColorStop(.68, horizon.getStyle());
+    gradient.addColorStop(1, near.getStyle());
+    windowSky.fillStyle = gradient;
+    windowSky.fillRect(0, 0, 512, 512);
+    windowSky.fillStyle = far.getStyle();
+    for (const [x, w, hgt] of [[0, 70, 104], [58, 58, 148], [108, 90, 92], [184, 65, 126], [244, 74, 78], [308, 88, 142], [383, 68, 102], [440, 72, 162]])
+        windowSky.fillRect(x, 512 - hgt, w, hgt);
+    windowSky.fillStyle = near.getStyle();
+    for (const [x, w, hgt] of [[0, 84, 58], [76, 62, 94], [131, 87, 62], [211, 96, 83], [301, 79, 50], [370, 80, 73], [444, 68, 58]])
+        windowSky.fillRect(x, 512 - hgt, w, hgt);
+    if (night) {
+        windowSky.fillStyle = '#d9d4bc';
+        windowSky.beginPath();
+        windowSky.arc(404, 115, 20, 0, PI * 2);
+        windowSky.fill();
+        windowSky.fillStyle = '#e8e4ce';
+        for (const [x, y] of [[56, 73], [132, 119], [206, 54], [287, 91], [352, 185], [462, 63], [489, 148]])
+            windowSky.fillRect(x, y, 3, 3);
+    }
+    else if (dusk) {
+        windowSky.fillStyle = '#f7c17e';
+        windowSky.beginPath();
+        windowSky.arc(392, 314, 24, 0, PI * 2);
+        windowSky.fill();
+    }
+    if (night || h >= 18) {
+        windowSky.fillStyle = '#e8c988';
+        for (const [x, y] of [[18, 426], [44, 452], [96, 408], [158, 467], [236, 439], [265, 480], [323, 405], [346, 459], [418, 432], [479, 460]])
+            windowSky.fillRect(x, y, 5, 7);
+    }
+    windowSkyTexture.needsUpdate = true;
+}
+function formatWorldTime(minutes) {
+    const h = Math.floor(minutes / 60) % 24, m = Math.floor(minutes % 60);
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+let windowTransmission = .38;
+function updateWorldLighting(minutes) {
+    const daylight = daylightAt(minutes), dusk = daylight > 0 && daylight < 1;
+    if (windowSkyStamp < 0 || Math.abs(minutes - windowSkyStamp) >= 1) {
+        windowSkyStamp = minutes;
+        paintWindowSky(minutes);
+    }
+    sun.intensity = .04 + 4.96 * daylight * windowTransmission;
+    sun.color.setHex(daylight === 0 ? 0x65749a : dusk ? 0xd89173 : 0xffdda1);
+    bounce.intensity = .58;
+    bounce.color.setHex(0xfff4df);
+    windowLight.intensity = .12 + 5.88 * daylight * windowTransmission;
+    windowLight.color.setHex(daylight === 0 ? 0x7383a5 : dusk ? 0xffd3ad : 0xffedd5);
+    scene.backgroundIntensity = .02 + .42 * daylight;
+    scene.environmentIntensity = .29;
+    $('#light').textContent = formatWorldTime(minutes) + ' · ' + (daylight === 0 ? '夜晚' : dusk ? '黄昏' : '白天');
+}
 obj(new T.TorusGeometry(.3, .018, 12, 80), brass, -.72, 1.55, -1.975);
-box(wood, -1.38, 1.613, -1.98, .386, .018, .027);
+paintClock(WORLD_START_MINUTES);
 for (let j = 0; j < 3; j++) {
     const z = 1.26 + j * .16;
     box(wood, 1.82, 1.6, z, .09, .086, .16);
@@ -76343,7 +76473,7 @@ for (const o of scene.children) {
 scene.backgroundRotation.y = 1.85;
 scene.environmentRotation.y = 1.85;
 const $ = (s) => document.querySelector(s);
-let yaw = 0, pitch = 0, dirty = true, cold = false, clean = false, drag = false;
+let yaw = 0, pitch = 0, dirty = true, clean = false, drag = false;
 function aim(x, y, z, target, fov) {
     cam.position.set(x, y, z);
     cam.lookAt(target);
@@ -76381,23 +76511,11 @@ function tidy() {
 }
 neat.visible = false;
 $('#tidy').onclick = tidy;
-function light() {
-    cold = !cold;
-    sun.intensity = cold ? .38 : 5;
-    sun.color.set(cold ? 0xcfe2ff : 0xffdda1);
-    bounce.color.set(cold ? 0xb3c9ef : 0xfff4df);
-    windowLight.color.set(cold ? 0xa6c9ff : 0xffedd5);
-    scene.backgroundIntensity = cold ? .97 : 1.65;
-    $('#light').innerText = cold ? '清晨 · 切换午后' : '午后 · 切换晨光';
-    dirty = true;
-}
-$('#light').onclick = light;
 const keys = new Set();
 onkeydown = e => { keys.add(e.code); if (e.repeat)
     return; if (e.code === 'KeyH')
     document.body.classList.toggle('clean'); if (e.code === 'KeyE')
-    tidy(); if (e.code === 'KeyL')
-    light(); if (e.code === 'KeyR')
+    tidy(); if (e.code === 'KeyR')
     reset(); };
 onkeyup = e => keys.delete(e.code);
 onblur = () => keys.clear();
@@ -76416,6 +76534,13 @@ let last = performance.now(), loaded = false;
 function frame(t) {
     const dt = Math.min((t - last) / 1000, .08);
     last = t;
+    const minutes = worldMinutes(t);
+    if (clockStamp < 0 || Math.abs(minutes - clockStamp) > .04) {
+        clockStamp = minutes;
+        paintClock(minutes);
+        updateWorldLighting(minutes);
+        dirty = true;
+    }
     const k = (s) => +keys.has(s), f = k('KeyW') - k('KeyS'), r = k('KeyD') - k('KeyA'), d = dt * 1.7 / Math.max(1, Math.hypot(f, r)), p = cam.position;
     if (f || r) {
         let x = p.x + d * (cos(yaw) * r - sin(yaw) * f), z = p.z - d * (sin(yaw) * r + cos(yaw) * f);

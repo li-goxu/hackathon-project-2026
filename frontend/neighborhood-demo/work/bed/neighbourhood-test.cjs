@@ -81,8 +81,11 @@ const springTests=process.argv.includes('--spring')
 const checks=play.split('stage=6;')[0].replace('sec*30','sec*12').replace('1000/30','1000/12')+`
 spring.start(scenario);wakeDream();advance(.25)
 if(scenario==='new'){
+ assert.equal(days.worldMinutes,1050)
+ stage=10;days.tick(1);assert(Math.abs(days.worldMinutes-1051.2)<1e-6)
+ assert.equal(WORLD_DAY_MS,1200000)
  stage=10;metInside=true;facts.add('meal');facts.add('radio');radio.on=true;radio.freq=97;focusTask(true)
- days.setTime(1920);advance(.3);assert(facts.has('morningVoice'))
+ days.setTime(1920);advance(.3);assert(facts.has('morningVoice'));assert(Math.abs(clockStamp-days.worldMinutes)<.2)
  go(1);doorArrived();assert.equal(visit,'meeting')
  advance(38);assert(neighbours.observe().knows)
  go(0);doorArrived();days.setTime(3960);advance(2)

@@ -4,9 +4,21 @@ const rooms=[scene.children.slice(),[],[]],home=scene.children.slice()
 scene.clear()
 const enamel=0xe5dcc6,iron=0x353631,green=real('wall',0x718d83,2,1),pine=real('wood',0xa26740),white=new T.MeshBasicMaterial({color:new T.Color(5,5,5)}),B=box,C=cyl
 function lamp(x,y,z,power,c=0xffd697){
- let l=new T.PointLight(c,power,9,2);scene.add(l);l.position.set(x,y,z);l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.00025;l.shadow.normalBias=.009
+ let l=new T.PointLight(c,power,9,2);l.userData.roomLightIntensity=power;scene.add(l);l.position.set(x,y,z);l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.00025;l.shadow.normalBias=.009
 }
-function shell(w,d){
+function addRoomLamp(room,w,x,z,switchZ){
+ let metal=new T.MeshStandardMaterial({color:0x9b805b,metalness:.52,roughness:.4})
+ let shade=new T.MeshStandardMaterial({color:0xe7dfc9,roughness:.43})
+ let bulbMaterial=new T.MeshStandardMaterial({color:0xffe6ad,emissive:0xffc56f,emissiveIntensity:1.5,roughness:.28})
+ const fixture=new T.Group();fixture.position.set(x,2.82,z);scene.add(fixture)
+ C(metal,0,.04,0,.14,.04,.14,fixture);C(shade,0,-.01,0,.24,.08,.16,fixture);C(bulbMaterial,0,-.085,0,.13,.035,.13,fixture)
+ const root=new T.Group();root.position.set(-w/2+.055,1.2,switchZ);root.rotation.y=-Math.PI/2;scene.add(root)
+ B(0x55473a,0,0,0,.14,.19,.035,.009,root);B(0xe3d6bd,0,0,-.021,.105,.15,.015,.006,root)
+ B(0x594f43,0,0,-.031,.05,.087,.008,.003,root)
+ const lever=B(0xc49b66,0,-.026,-.04,.043,.058,.016,.006,root)
+ roomSwitchSystems[room]={root,lever,bulbMaterial}
+}
+function shell(w,d,room){
  B(floor,0,-.06,0,w,.12,d,0);B(enamel,0,3,0,w,.12,d,0)
  scene.add(new T.HemisphereLight(0xffefdb,0xb4a48a,.66))
  for(let i of [-1,1]){
@@ -27,10 +39,11 @@ function shell(w,d){
  }
  if(w!==10)B(wall,-w/2,1.5,0,.1,3,d,0)
  B(wall,w/2,.43,0,.1,.86,d,0);B(wall,w/2,2.8,0,.1,.4,d,0)
- B(white,w/2,1.73,0,.03,1.74,d,0).castShadow=false
+ const skyPane=obj(new T.PlaneGeometry(d,1.74),windowSkyMaterial,w/2,1.73,0)
+ skyPane.rotation.y=PI/2;skyPane.castShadow=false;skyPane.receiveShadow=false
  for(let z=-d/2;z<=d/2+.01;z+=d/4)B(enamel,w/2-.06,1.74,z,.12,1.8,.065)
  for(let y of [.86,2.16,2.6])B(enamel,w/2-.09,y,0,.22,.065,d)
- lamp(w/2-.36,2,0,12,0xfff5e7)
+ lamp(w/2-.36,2,0,12,0xfff5e7);addRoomLamp(room,w,w/2-.36,0,room===1?.39:1.65)
 }
 let door203,door204,wangPivot
 function door(x,num,s,z=1.22*s){
@@ -70,7 +83,7 @@ function plant(x,y,z,k){
  o.scale.set(.064*k,v.length(),.017*k);o.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize())
  }
 }
-shell(10,2.6)
+shell(10,2.6,1)
 for(let i of [-1,1]){
  door(i*2,i<0?'204':'202',-1);door(i*2,i<0?'203':'201',1)
  C(brass,i*2,2.89,0,.23,.09);C(white,i*2,2.83,0,.19,.055);lamp(i*2,2.57,0,5)
@@ -83,8 +96,8 @@ for(let i=0;i<6;i++){let x=i%3*.39-.39,y=1.47+.33*Math.floor(i/3)
  for(let j=0;j<6;j++)B(0x978970,x,y+.07-j*.024,-1.095,.17,.006,.002,0)
 }
 for(let x of [-3.04,-2.61,2.77]){B(0xa37b52,x,.19,-.97,.39,.38,.39);B(0xc29862,x,.19,-.97,.071,.385,.397);B(enamel,x+.07,.24,-.768,.11,.06,.005)}
-rooms[1]=scene.children.slice();scene.clear()
-shell(6,5)
+rooms[1]=scene.children.slice();roomSwitchableLights[1]=scene.children.filter(o=>o instanceof T.PointLight&&o.userData.roomLightIntensity!==undefined);scene.clear()
+shell(6,5,2)
 for(let z of [-1.99,1.99])B(wall,2.92,1.75,z,.16,1.8,1.04)
 for(let j=0;j<8;j++){
  let x=-1.9+j*.565
@@ -130,7 +143,7 @@ C(0x526363,.93,.885,.38,.191,.129,.107)
 for(let i=0;i<6;i++)obj(new T.SphereGeometry(.066,24,16),i%2?0xe29329:0xb34321,.93+.1*cos(i*1.26),.967+(i===5?.09:0),.38+.1*sin(i*1.26))
 C(iron,.45,2.56,.38,.009,.79);C(0x315048,.45,2.09,.38,.075,.24,.32);C(white,.45,1.97,.38,.298,.015);lamp(.45,1.85,.38,4)
 plant(2.45,0,1.84,1.52)
-rooms[2]=scene.children.slice()
+rooms[2]=scene.children.slice();roomSwitchableLights[2]=scene.children.filter(o=>o instanceof T.PointLight&&o.userData.roomLightIntensity!==undefined)
 let room=0
 const oldBlock=blocked
 blocked=(x,z)=>room===0?oldBlock(x,z):room===1?Math.abs(x)>4.19||Math.abs(z)>.64:Math.abs(x)>2.66||z< -1.26||z>2.18||x>-.65&&x<1.55&&z>-.81&&z<1.57||x>1.93&&z>1.25
