@@ -81,9 +81,9 @@ function stopLine(){
  const activeVoice=voice;voice=null;if(activeVoice){speechEngine?.cancel();speechEngine?.resume()}
  voiceEnd=0
 }
-function speakLine(text,elder){
+function speakLine(text,elder,wang=false){
  if(muted)return
- if(!sound){queuedLine=[text,elder];return}
+ if(!sound){queuedLine=[text,elder,wang];return}
  stopLine()
  const fallback=()=>{
   for(let i=0;i<text.length;i++)if(!/[。，？！…]/.test(text[i])){
@@ -95,8 +95,9 @@ function speakLine(text,elder){
  const u=voice=new SpeechSynthesisUtterance(text)
  const voices=speechEngine.getVoices().filter(v=>v.localService&&/^zh[-_]CN/i.test(v.lang))
  if(!voices.length&&speechEngine.getVoices().length){voice=null;return fallback()}
- u.voice=voices.find(v=>elder?/Kangkang|Yunxi|Male\b/i.test(v.name):/Huihui|Yaoyao|Xiaoxiao/i.test(v.name))||voices[0]||null
- u.lang='zh-CN';u.rate=elder?.98:1.08;u.pitch=elder?.74:1.14
+ u.voice=voices.find(v=>elder?/Kangkang|Yunxi|\bMale\b/i.test(v.name):wang?/Huihui|Xiaoxiao/i.test(v.name):/Yaoyao|Yunyang/i.test(v.name))||voices[0]||null
+ u.lang='zh-CN';u.rate=(elder?.96:wang?1:1.04)-(/…/.test(text)?.06:0)
+ u.pitch=(elder?.93:wang?1:1.06)+(/[？?]$/.test(text)?.03:0)
  voiceEnd=performance.now()+text.length*300+1600
  u.onend=()=>{if(voice===u)voice=null}
  u.onerror=()=>{if(voice===u){voice=null;fallback()}}

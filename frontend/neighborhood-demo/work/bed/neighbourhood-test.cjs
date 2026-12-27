@@ -79,12 +79,13 @@ console.log('PASS shared listening, return seat, social memory, bowl, scallions,
 `
 const springTests=process.argv.includes('--spring')
 const checks=play.split('stage=6;')[0].replace('sec*30','sec*12').replace('1000/30','1000/12')+`
-spring.start(scenario==='meal'?'new':scenario);wakeDream();advance(.25)
-if(scenario==='meal'){
+spring.start(['meal','lie','honest'].includes(scenario)?'new':scenario);wakeDream();advance(.25)
+if(['meal','lie','honest'].includes(scenario)){
+ const discard=scenario!=='meal'
  stage=9;metInside=true;facts.add('meal');tray.visible=true;focusTask(true)
  const targetMeal=()=>aimPoint([-1.55,1.54,-.87],new V(-2.62,.96,-.855))
  targetMeal();key('KeyE');advance(3);assert.equal(stage,10)
- key('KeyE');advance(4);assert(facts.has('ateFirst'));assert(!contents.visible)
+ key('KeyE');assert.equal(modeUI,'meal');rowActions[discard?1:0].click();advance(4);assert.equal(facts.has('ateFirst'),!discard);assert(!contents.visible)
  key('KeyE');advance(.3);assert.equal(toys.held?.kind,'firstBowl')
  aimPoint([-1.45,1.55,.6],new V(-1.45,.15,1.7));key('KeyE');advance(.2);assert(!toys.carrying)
  aimPoint([-1.45,1.55,.6],soupBowl.position);key('KeyE');advance(.2);assert(toys.carrying)
@@ -95,8 +96,13 @@ if(scenario==='meal'){
  }
  npc.position.set(-.82,0,-.42);cancelDialogue()
  aimPoint([-1.28,1.54,.82],npc.position.clone().add(new V(0,1.25,0)));key('KeyE')
- rowActions.find(b=>b.textContent==='把空碗还给陈伯').click();advance(2)
- assert(facts.has('returnedFirst'));assert(!toys.carrying);assert(!soupBowl.visible);assert(bonds.profile(0).seen.has('returnBowl'))
+ rowActions.find(b=>b.textContent==='把空碗还给陈伯').click();if(discard)rowActions[scenario==='lie'?1:0].click();advance(2)
+ assert(facts.has('returnedFirst'));assert(!toys.carrying);assert(!soupBowl.visible);assert.equal(bonds.profile(0).seen.has('returnBowl'),!discard)
+ if(discard){
+  assert(facts.has('discardedMeal'));assert.equal(facts.has('hidMeal'),scenario==='lie')
+  if(scenario==='lie'){cancelDialogue();converse();rowActions.find(b=>b.textContent.includes('说实话')).click();assert(!facts.has('hidMeal'))}
+  assert(bonds.profile(0).seen.has(scenario==='lie'?'truth':'honestMeal'));console.log('PASS discard',scenario)
+ }
  console.log('PASS eat, empty bowl, drop, pickup, two doors and return')
  for(let i=0;i<=360;i++){
   wipeTable(i/60)
@@ -127,7 +133,18 @@ advance(scenario===4?35:scenario===7?26:scenario>=4?16:1)
 assert.equal(stage,[0,0,1,4,10,10,10,10,10][scenario]);assert.equal(room,[0,0,1,2,1,1,2,0,0][scenario])
 if(scenario===4)assert(neighbours.observe().knows)
 if(scenario===5)assert.equal(spring.snapshot().story.planted,2)
-if(scenario===6)assert(days.napping)
+if(scenario===6){
+ const choose=label=>{const b=rowActions.find(b=>b.textContent.includes(label));assert(b,label);b.click()}
+ const p=bonds.profile(0),score=p.total
+ assert(days.asleep);cancelDialogue();converse();choose('故意拍手');assert(!days.napping&&p.hurt&&p.total===score-2)
+ cancelDialogue();converse();choose('道歉');assert(!p.hurt&&p.total===score-1)
+ cancelDialogue();openRadioOptions();choose('拧到杂音');assert(radio.freq===88&&p.hurt)
+ openRadioOptions();choose('调回戏曲');assert(radio.freq===97&&radio.soft)
+ cancelDialogue();converse();choose('道歉');assert(!p.hurt)
+ cancelDialogue();days.setTime(1440+1080);days.tick(.05);cancelDialogue();converse();choose('烦不烦');assert(p.hurt&&!days.props.extra.visible)
+ cancelDialogue();converse();choose('道歉');assert(!p.hurt&&days.props.extra.visible)
+ console.log('PASS nap prank, radio repair, dinner argument and reconciliation')
+}
 if(scenario===7)assert(facts.has('flowerLeft'))
 if(scenario===8){
  assert(spring.inviting);go(1);doorArrived();aim(-2.2,1.54,.54,new V(-1.59,1,.69),65);advance(20)
@@ -151,7 +168,7 @@ const script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>')
  .replace('const draw=renderer.render.bind(renderer)',()=> 'loaded=true;muted=true;wakeDream();requestAnimationFrame(frame);'+(springTests?checks:play)+'\nthrow new Error("TEST_DONE");')
 if(!script.includes('TEST_DONE')||!script.includes('report:()=>'))throw Error('Missing integration hook')
 const compiled=new vm.Script(shim+'\n'+script)
-const scenarios=springTests?['meal','new',4,6,1,2,3,5,8,7]:[0]
+const scenarios=springTests?['meal','lie','honest','new',4,6,1,2,3,5,8,7]:[0]
 for(const scenario of scenarios){
  if(springTests&&process.argv[3]&&String(scenario)!==process.argv[3])continue
 global.gc?.()

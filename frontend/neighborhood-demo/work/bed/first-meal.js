@@ -3,8 +3,8 @@
 const firstMeal=(()=>{
  const home=new V(-2.62,.925,-.855)
  let entry=null,action='',elapsed=0,bite=0
- const prompt=toys.bind(0,tray,'吃陈伯做的面',eat,[-2.62,.99,-.855],2.15)
- prompt.available=()=>stage===10&&tray.visible&&!facts.has('ateFirst')
+ const prompt=toys.bind(0,tray,'陈伯送来的面',chooseMeal,[-2.62,.99,-.855],2.15)
+ prompt.available=()=>stage===10&&tray.visible&&!facts.has('ateFirst')&&!facts.has('discardedMeal')
  prompt.highlight=[soupBowl]
  const strands=new T.Group()
  sticks.add(strands)
@@ -16,6 +16,18 @@ const firstMeal=(()=>{
  const held=()=>entry&&toys.held===entry
  function begin(kind){
   cancelDialogue();action=kind;elapsed=bite=0;busy=true;keys.clear();drag=false;focusMove=null;deselect()
+ }
+ function chooseMeal(){
+  if(!prompt.available()||busy||toys.carrying)return
+  modal('meal');social.innerHTML='<nav><small>陈伯送来的面</small></nav>'
+  option('趁热吃',eat)
+  option('倒掉这碗面',()=>{
+   if(!prompt.available())return
+   facts.add('discardedMeal');empty();rustle(520,.45,.05);dirty=true;renderer.shadowMap.needsUpdate=true
+   mo.feel('倒是倒了。等会儿还碗，他要问起来呢？')
+   notice('面倒掉了。空碗还在桌上。')
+  })
+  option('先放着',()=>{});selectRow(0)
  }
  function eat(){
   if(!prompt.available()||busy||toys.carrying)return
@@ -36,21 +48,39 @@ const firstMeal=(()=>{
  }
  function give(){
   if(days.napping)return notice('陈伯睡着了，等他醒了再还吧。')
-  begin('give')
+  if(!facts.has('discardedMeal'))return begin('give')
+  modal('meal');social.innerHTML='<nav><small>陈伯接过碗前，问你吃得惯吗</small></nav>'
+  option('说实话，面让我倒了',()=>begin('give'))
+  option('骗他说吃完了',()=>begin('lie'))
+  option('先不还了',()=>{});selectRow(0)
+ }
+ function confess(){
+  if(!facts.delete('hidMeal'))return
+  cancelDialogue();sayLine('陈伯，上回我骗您了。那碗面……我给倒了。',false)
+  bonds.change(0,'truth');mo.feel('这回总算说出来了。')
  }
  function tick(dt){
   if(!action)return
   elapsed+=dt;dirty=true
-  if(action==='give'){
+  if(action==='give'||action==='lie'){
    const u=Math.min(1,elapsed/1.35),k=smooth(u/.85)
    const end=new V(-.18,1,.38).applyQuaternion(npc.quaternion).add(npc.position)
    soupBowl.position.lerp(end,k)
    grip(soupBowl,-.02,.035)
    if(u<1)return
+   const lie=action==='lie'
    action='';busy=false;toys.finishReturn()
    remember('returnedFirst','把第一碗面的空碗亲手还给陈伯')
-   impact();sayLine('陈伯，碗给您。面我全吃完了。',false)
-   mo.connect(0);bonds.change(0,'returnBowl');return
+   impact();mo.connect(0)
+   if(lie){
+    facts.add('hidMeal');sayLine('嗯……吃完了。',false,{elder:'那就好。下回还照这个味儿做。'})
+    mo.feel('他还想再给我做。要不，找个机会跟他说实话？')
+   }else if(facts.has('discardedMeal')){
+    sayLine('我没吃……给倒了。对不起，陈伯。',false);bonds.change(0,'honestMeal')
+   }else{
+    sayLine('陈伯，碗还您。汤都让我喝光了。',false);bonds.change(0,'returnBowl')
+   }
+   return
   }
   const u=Math.min(1,elapsed/3.6),phase=(u*3)%1
   const lift=smooth(phase*2)*(1-smooth((phase-.56)/.44))
@@ -74,8 +104,8 @@ const firstMeal=(()=>{
   sayLine('好久没吃到这么热乎的面了。',false)
   notice('对准空碗按 E 拿起，可以亲手还给陈伯。')
  }
- return {tick,give,
+ return {tick,give,confess,
   snapshot(){return entry&&!facts.has('returnedFirst')?{room:entry.r,pos:(held()?entry.spawn:soupBowl.position).toArray(),held:!!held()}:null},
-  restore(saved){if(facts.has('ateFirst'))empty(saved)}
+  restore(saved){if(facts.has('ateFirst')||facts.has('discardedMeal'))empty(saved)}
  }
 })()

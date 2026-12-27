@@ -56,14 +56,14 @@ const mo=(()=>{
   if(toys.held?.kind==='firstBowl')return elder('还碗的时候，得好好跟陈伯说声谢谢。')
   if(toys.carrying)return null
   if(feeling&&lifeTime<until)return [feeling]
-  if(!has('ateFirst')&&tray.visible)return route('肚子有点饿了。陈伯给我的面还在桌上。',0,new V(-2.62,.96,-.855),'面碗')
+  if(!has('ateFirst')&&!has('discardedMeal')&&tray.visible)return route('肚子有点饿了。陈伯给我的面还在桌上。',0,new V(-2.62,.96,-.855),'面碗')
   if(h>=22||h<6||now()-rested>=960)return rest('眼睛都快睁不开了。回床上睡一觉吧。')
   if(day===1&&room===0)return rest(has('returnedFirst')?'今天跟陈伯说了好多话。早点睡吧。':'明早去还碗吧。先睡一觉。')
   if(h>=17&&h<21&&has('invitedMeal')&&!has('springEnd')&&days.canDine)return elder('陈伯说给我留了座。别让他等太久。')
   if(room===1&&aunt&&has('seedHint')&&!spring.seeded&&presents.has('seeds'))return ['凤仙花种……我包里就有一包。',aunt,'王姨']
-  if(h<13&&!has('returnedFirst')&&has('ateFirst')){
+  if(h<13&&!has('returnedFirst')&&(has('ateFirst')||has('discardedMeal'))){
    const bowl=firstMeal.snapshot()
-   if(bowl)return route('昨天那碗面真好吃。空碗还没还给陈伯呢。',bowl.room,new V(...bowl.pos),'空碗')
+   if(bowl)return route(has('discardedMeal')?'空碗还得还。他要是问我，该怎么说呢？':'昨天那碗面真好吃。空碗还没还给陈伯呢。',bowl.room,new V(...bowl.pos),'空碗')
   }
   if(day>=2&&room===0&&!has('morningMeet')&&h<13)return route('门外是王姨的声音。他们在聊什么呢？',1,null,'走廊')
   if(h>=17&&h<21&&days.canDine&&now()-ate>=240)return elder(canAsk()?'有点饿了。今天，能不能自己开口问问陈伯？':'对门飘来面汤的香味。去看看陈伯吧。')

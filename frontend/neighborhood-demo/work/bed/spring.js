@@ -95,7 +95,14 @@ const spring=(()=>{
  }
  function options(i){
   if(!running)return
-  if(i&&returning&&!facts.has('flowerHome'))option('收下凤仙花',takeFlower)
+  if(i&&returning&&!facts.has('flowerHome')){
+   option('收下凤仙花',takeFlower)
+   option('王姨，还是放您窗台吧',()=>{
+    returning=false;heldSeconds=0;facts.add('flowerDeclined');refresh()
+    cancelDialogue();sayLine('也成。我养着，你路过可得来看看。',false,'','王姨：')
+    community.record('declinedFlower','王姨把凤仙花留在了自己那边。')
+   })
+  }
   if(!i&&inviting&&visit==='knock'&&!sequence.length){
    option('回应陈伯的邀请',answer)
   }
@@ -107,7 +114,7 @@ const spring=(()=>{
  }
  function wangRoutine(dt,actor,move,face,change){
   if(!running||stage!==10||hand)return false
-  if(!seeded||facts.has('flowerHome')&&!returning)return false
+  if(facts.has('flowerDeclined')||!seeded||facts.has('flowerHome')&&!returning)return false
   const canPlant=!planted
   const canReturn=planted&&days.day>=Math.max(3,planted+1)&&!facts.has('flowerLeft')&&!facts.has('flowerHome')&&days.hour>=7&&days.hour<21
   if(!canPlant&&!canReturn&&!returning)return false

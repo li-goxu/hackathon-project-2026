@@ -34,6 +34,10 @@ const bonds=(()=>{
   if(key==='apology'&&!a.hurt)return
   if(n<0&&lifeTime-(a.times[key]??-100)<(key==='again'?2:12))return
   a.seen.add(key);a.times[key]=lifeTime;a.total+=n
+  if(!i&&['snap','detune','startle'].includes(key)){
+   for(const k of ['snap','detune','startle'])facts.delete('offense-'+k)
+   facts.add('offense-'+key)
+  }
   if(n<0){if(i===0&&days.napping)days.wake(true);a.hurt=true;if(!i)neighbour.react(key,true)}
   if(key==='apology'||key==='fixPot'&&a.last.includes('花盆'))a.hurt=false
   a.last=(n>0?'+':'')+n+'　'+why
@@ -73,7 +77,14 @@ const bonds=(()=>{
  function apologizeOption(i){
   if(people[i].hurt)option('为刚才的事道歉',()=>{
    if(lineActive(performance.now())||pendingReply){notice('等对方说完吧。');return}
-   sayLine(pick(i,'sorry'),false);change(i,'apology');mo.connect(i);mo.feel('把那句对不起说出口，心里好受多了。')
+   const lines={snap:'陈伯，刚才我冲您撒气了。对不起。',startle:'陈伯，对不起。我没想到真会吓着您。',detune:'对不起，陈伯。我不该乱拧您的收音机。'}
+   const reason=!i&&Object.keys(lines).find(k=>facts.has('offense-'+k))
+   sayLine(lines[reason]||pick(i,'sorry'),false);change(i,'apology');
+   if(reason){
+    facts.delete('offense-'+reason)
+    if(reason==='snap'&&days.canDine&&room===2){days.reserve();speak(i,'reconcile')}
+   }
+   mo.connect(i);mo.feel('把那句对不起说出口，心里好受多了。')
   })
  }
  return {tick,impact,witness,change,chat,apologizeOption,

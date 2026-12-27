@@ -1,0 +1,5 @@
+CPA Plus 额度已经刷新恢复。请你基于我们刚才的进度继续往下做，不需要等我确认：
+1. 先快速检查 E:\黑客松\frontend\neighborhood-demo 当前未完成的功能、画面质感或交互细节；
+2. 继续完成你上一轮中断或计划中的开发与打磨任务；
+3. 每完成一个阶段，务必在 E:\黑客松\frontend\neighborhood-demo\work\bed 运行 node game.cjs 重新合成 outputs/home.html，并跑一遍自动化测试确认零报错；
+4. 最后简明总结你这一轮改了什么、测试结果如何，以及还剩哪些可继续优化的点。

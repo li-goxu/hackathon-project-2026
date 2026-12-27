@@ -82,6 +82,11 @@ function converse(){
  modal('talk');rowActions=[]
  residentCard(0,neighbour.relation,neighbour.mood+' · '+activityLabel())
  spring.options(0)
+ if(stage===1&&room===1&&!facts.has('boxLater'))option('陈伯，我现在腾不开手',()=>{
+  facts.add('boxLater');cancelDialogue();sayLine('陈伯，我这会儿有点事。',false,{elder:'没事儿，先忙你的。箱子搁这儿又跑不了。'})
+  notice('可以先逛逛，回来抱起箱子就能继续。')
+ })
+ if(!days.napping&&facts.has('hidMeal'))option('说实话，那碗面我没吃',firstMeal.confess)
  if(!spring.inviting&&visiting()&&!facts.has('visit'))option('接过陈伯带来的东西',receiveVisit)
  if((stage===6||stage===7)&&room===2&&!toys.carrying)option(stage===6?'问问晚饭':'接过热面',continueStory)
  if(toys.held?.kind==='firstBowl')option('把空碗还给陈伯',()=>toys.give())
@@ -288,6 +293,11 @@ function openRadioOptions(){
    chenSays('哎，正唱到这儿呢。');radio.wait=undefined
   }
  })
+ if(stage===10&&room===2&&npc.visible&&radio.on&&station(radio.freq)==='戏曲')option('趁陈伯听戏，故意拧到杂音',()=>{
+  radio.freq=88;radio.soft=false;radio.wait=undefined;rustle(2100,.24,.07)
+  bonds.change(0,'detune')
+ })
+ if(facts.has('offense-detune'))option('帮陈伯调回戏曲台',()=>{radio.freq=97;radio.on=true;radio.soft=true;radio.wait=undefined;notice('戏曲台调回来了。去跟陈伯说一声吧。')})
  option('返回',()=>{});selectRow(0)
 }
 
@@ -571,7 +581,7 @@ function residentCard(i,relation,mood){
  const {name,total,hurt}=bonds.profile(i)
  const status=hurt?'有点别扭':total>=7?'彼此惦记':total>=4?'亲近的朋友':total>=1&&relation==='住在楼道那头'?'熟悉的邻居':relation
  const peer=facts.has('partyVisit')?'多年老友':neighbours.exchanged?'常来往的邻居':'同楼邻居'
- const greeting=!i&&days.asleep?'呼……':hurt?'刚才那事儿，我还得缓缓。':i?'小默，找王姨有事呀？':total>=4?'小默，来坐坐吧。':'小默，怎么啦？'
+ const greeting=!i&&days.asleep?'呼……':!i&&days.napping?'我去眯一会儿。':hurt?'刚才那事儿，我还得缓缓。':i?'小默，找王姨有事呀？':total>=4?'小默，来坐坐吧。':'小默，怎么啦？'
  const roomName=i?'202 室':'204 室'
  social.classList.add('dialogue')
  social.innerHTML=`<div class="who">${name}<span>${roomName}　/　${status}</span></div>

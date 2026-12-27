@@ -122,7 +122,7 @@ const days=(()=>{
   if(initiative){
    facts.add('askedToStay')
    cancelDialogue()
-   sayLine('陈伯……我今天能留下来，跟您一起吃吗？',false,{elder:'当然能啊。小默，你肯开这个口，我可高兴了。',reply:'那我来摆筷子。'})
+   sayLine('陈伯……我今天能留下来，跟您一起吃吗？',false,{elder:'那还用问？去，自己拿双筷子。',reply:'那我来摆筷子。'})
    return
   }
   chenSays(supperCount?'筷子早给你摆好了。':'坐，我再添一双筷子。')
@@ -144,8 +144,10 @@ const days=(()=>{
   }
   if(!home())return
   if(nap){
+   if(seated<=.8)return
    if(!covered&&seated>.8)option('给陈伯盖毯子',cover)
-   option('轻轻叫醒他',()=>wake(true));return
+   option('轻轻叫醒他',()=>wake(true))
+   option('故意拍手吓他一跳',()=>{if(nap){wake();thanks=false;impact();bonds.change(0,'startle')}});return
   }
   if(angry(0))return
   if(sick&&!props.porridge.visible)option('说起最近的咳嗽',care)
@@ -156,7 +158,11 @@ const days=(()=>{
    else option('留下来一起吃面',join)
    if(setDay!==day)option('帮忙摆碗筷',()=>{props.extra.visible=true;setDay=day;impact();bonds.change(0,'table')})
    option('带一碗回去吃',()=>{finished=day;props.extra.visible=false;props.take.visible=true;chenSays('行，给你放书桌上。别搁凉了。')})
-   option('今天先不吃了',()=>{finished=day;props.extra.visible=false;chenSays('好，饿了再来。')})
+   option('今天先不吃了',()=>{finished=day;props.extra.visible=false;chenSays('行，回去记得吃点东西。')})
+   option('别管我吃没吃，烦不烦啊',()=>{
+    props.extra.visible=false;cancelDialogue();sayLine('我吃不吃饭，您能不能别老问了？',false)
+    bonds.change(0,'snap')
+   })
   }
  }
  function care(){

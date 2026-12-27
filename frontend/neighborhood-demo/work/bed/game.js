@@ -168,13 +168,13 @@ const block0=blocked
 blocked=(x,z)=>block0(x,z)||room===2&&(x< -2.06&&z>-.45&&z<1.53||npc.visible&&Math.hypot(x-npc.position.x,z-npc.position.z)<.5)
 const tasks=[
  ['谁在敲门？爸妈说这周也不回来。','去开门',0,[-.34,1.49,1.32],[.15,1.21,2.91]],
- ['陈伯　「小默，能帮我把这箱东西搬到对门吗？」','抱起纸箱',1,[-2.19,1.42,.49],[-1.22,.28,-.82]],
- ['好的陈伯，我给您搬进去吧。','敲响 204 的门',1,[-2,1.5,.53],[-2,1.35,-1.2]],
- ['陈伯　「搁餐桌上就好。辛苦你啦。」','放下纸箱',2,[-1.44,1.5,1.65],[.04,.821,.34]],
- ['陈伯　「老伴以前爱听戏。这台老收音机，最近总没声儿。」','修好收音机',2,[-1.52,1.39,.59],[-2.48,1.07,.31]],
+ ['陈伯　「小默，搭把手？这箱子，帮我搬到对门去。」','抱起纸箱',1,[-2.19,1.42,.49],[-1.22,.28,-.82]],
+ ['您歇着，我来搬。','敲响 204 的门',1,[-2,1.5,.53],[-2,1.35,-1.2]],
+ ['陈伯　「就搁餐桌上吧。沉吧？」','放下纸箱',2,[-1.44,1.5,1.65],[.04,.821,.34]],
+ ['陈伯　「你瞧这收音机，又哑巴了。以前你陈奶奶天天拿它听戏。」','修好收音机',2,[-1.52,1.39,.59],[-2.48,1.07,.31]],
  ['旋钮松了，试试转一下……','调到有声音的地方',2,[-1.78,1.21,.52],[-2.346,.977,.459]],
- ['陈伯　「就是这个台。你吃过晚饭了吗？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
- ['陈伯　「又是泡面？少吃点泡面，不健康。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
+ ['陈伯　「哎，对喽！就是这段。小默，晚上吃的啥？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
+ ['陈伯　「又吃泡面啊？老这么吃，胃哪受得了。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
  ['','',0,[],[]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
  ['还冒着热气呢。','自由探索',0,[],[-2.62,.93,-.74]]
@@ -245,7 +245,7 @@ document.body.append(subtitle)
 style.textContent+='#words{position:fixed;pointer-events:none;transition:opacity .32s;transform:translate(-50%,-50%);max-width:min(86vw,740px);width:max-content;opacity:0;line-height:1.6;padding:4px 12px;border-radius:6px;background:#110e084d}body.clean #words{display:none}footer{min-height:100px}'
 let speechStart=0,speechDuration=1
 let timer,pendingReply=''
-const responses={1:tasks[2][0],3:'没事的陈伯。',6:'我已经买了东西吃了。',7:{elder:'我这儿多煮了碗面，你带回去吃。以后想吃了，随时来找我。',reply:'……那，谢谢陈伯。'}}
+const responses={1:tasks[2][0],3:'还行，没看着那么沉。',6:'我买了点吃的，回去一泡就行。',7:{elder:'锅里正好多一碗，你端回去。下回想吃，敲门就行。',reply:'那……我可真端走啦。谢谢陈伯。'}}
 function lineActive(now){
  return now<lineUntil||!!voice&&now<voiceEnd
 }
@@ -258,7 +258,7 @@ function sayLine(text,elder,reply='',speaker=''){
  $('#speech').textContent=text
  subtitle.style.opacity=1
  speechStart=performance.now();speechDuration=Math.max(1650,500+text.length*190);lineUntil=speechStart+speechDuration
- speakLine(text,elder)
+ speakLine(text,elder,speaker.includes('王姨'))
  timer=setTimeout(hideLine,lineUntil-performance.now()+180)
  dirty=true
 }
@@ -296,7 +296,7 @@ function remindParcel(){
  cancelDialogue()
  const msg=room===2?'小默，帮我把箱子放到餐桌上吧。':'小默，帮我把箱子拿进屋吧。'
  subtitle.style.left='50%';subtitle.style.top='70%'
- sayLine(msg,true,room===1?'好的陈伯。':'')
+ sayLine(msg,true,room===1?'哎，这就来。':'')
 }
 function showNearby(pickNear,repairStarted=false){
  if(room!==tasks[stage][2])return

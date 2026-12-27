@@ -16,6 +16,8 @@ build/
 .npm/
 .profile*/
 .tmp/
+.backups/
+提交材料/
 STOP
 STOP_SCOUT
 STOP_SYNC

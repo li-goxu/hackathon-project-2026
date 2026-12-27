@@ -76890,13 +76890,13 @@ const block0=blocked
 blocked=(x,z)=>block0(x,z)||room===2&&(x< -2.06&&z>-.45&&z<1.53||npc.visible&&Math.hypot(x-npc.position.x,z-npc.position.z)<.5)
 const tasks=[
  ['谁在敲门？爸妈说这周也不回来。','去开门',0,[-.34,1.49,1.32],[.15,1.21,2.91]],
- ['陈伯　「小默，能帮我把这箱东西搬到对门吗？」','抱起纸箱',1,[-2.19,1.42,.49],[-1.22,.28,-.82]],
- ['好的陈伯，我给您搬进去吧。','敲响 204 的门',1,[-2,1.5,.53],[-2,1.35,-1.2]],
- ['陈伯　「搁餐桌上就好。辛苦你啦。」','放下纸箱',2,[-1.44,1.5,1.65],[.04,.821,.34]],
- ['陈伯　「老伴以前爱听戏。这台老收音机，最近总没声儿。」','修好收音机',2,[-1.52,1.39,.59],[-2.48,1.07,.31]],
+ ['陈伯　「小默，搭把手？这箱子，帮我搬到对门去。」','抱起纸箱',1,[-2.19,1.42,.49],[-1.22,.28,-.82]],
+ ['您歇着，我来搬。','敲响 204 的门',1,[-2,1.5,.53],[-2,1.35,-1.2]],
+ ['陈伯　「就搁餐桌上吧。沉吧？」','放下纸箱',2,[-1.44,1.5,1.65],[.04,.821,.34]],
+ ['陈伯　「你瞧这收音机，又哑巴了。以前你陈奶奶天天拿它听戏。」','修好收音机',2,[-1.52,1.39,.59],[-2.48,1.07,.31]],
  ['旋钮松了，试试转一下……','调到有声音的地方',2,[-1.78,1.21,.52],[-2.346,.977,.459]],
- ['陈伯　「就是这个台。你吃过晚饭了吗？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
- ['陈伯　「又是泡面？少吃点泡面，不健康。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
+ ['陈伯　「哎，对喽！就是这段。小默，晚上吃的啥？」','和陈伯说话',2,[-1.31,1.48,1.26],[-.94,1.32,-.56]],
+ ['陈伯　「又吃泡面啊？老这么吃，胃哪受得了。」','接过晚饭',2,[-1.56,1.49,1.12],[-.94,1.21,-.56]],
  ['','',0,[],[]],
  ['书桌上，陈伯还给我留了张纸条。','揭开碗盖',0,[-1.65,1.32,-.73],[-2.62,1.044,-.855]],
  ['还冒着热气呢。','自由探索',0,[],[-2.62,.93,-.74]]
@@ -77003,7 +77003,7 @@ document.body.append(subtitle)
 style.textContent+='#words{position:fixed;pointer-events:none;transition:opacity .32s;transform:translate(-50%,-50%);max-width:min(86vw,740px);width:max-content;opacity:0;line-height:1.6;padding:4px 12px;border-radius:6px;background:#110e084d}body.clean #words{display:none}footer{min-height:100px}'
 let speechStart=0,speechDuration=1
 let timer,pendingReply=''
-const responses={1:tasks[2][0],3:'没事的陈伯。',6:'我已经买了东西吃了。',7:{elder:'我这儿多煮了碗面，你带回去吃。以后想吃了，随时来找我。',reply:'……那，谢谢陈伯。'}}
+const responses={1:tasks[2][0],3:'还行，没看着那么沉。',6:'我买了点吃的，回去一泡就行。',7:{elder:'锅里正好多一碗，你端回去。下回想吃，敲门就行。',reply:'那……我可真端走啦。谢谢陈伯。'}}
 function lineActive(now){
  return now<lineUntil||!!voice&&now<voiceEnd
 }
@@ -77016,7 +77016,7 @@ function sayLine(text,elder,reply='',speaker=''){
  $('#speech').textContent=text
  subtitle.style.opacity=1
  speechStart=performance.now();speechDuration=Math.max(1650,500+text.length*190);lineUntil=speechStart+speechDuration
- speakLine(text,elder)
+ speakLine(text,elder,speaker.includes('王姨'))
  timer=setTimeout(hideLine,lineUntil-performance.now()+180)
  dirty=true
 }
@@ -77054,7 +77054,7 @@ function remindParcel(){
  cancelDialogue()
  const msg=room===2?'小默，帮我把箱子放到餐桌上吧。':'小默，帮我把箱子拿进屋吧。'
  subtitle.style.left='50%';subtitle.style.top='70%'
- sayLine(msg,true,room===1?'好的陈伯。':'')
+ sayLine(msg,true,room===1?'哎，这就来。':'')
 }
 function showNearby(pickNear,repairStarted=false){
  if(room!==tasks[stage][2])return
@@ -77675,9 +77675,9 @@ function stopLine(){
  const activeVoice=voice;voice=null;if(activeVoice){speechEngine?.cancel();speechEngine?.resume()}
  voiceEnd=0
 }
-function speakLine(text,elder){
+function speakLine(text,elder,wang=false){
  if(muted)return
- if(!sound){queuedLine=[text,elder];return}
+ if(!sound){queuedLine=[text,elder,wang];return}
  stopLine()
  const fallback=()=>{
   for(let i=0;i<text.length;i++)if(!/[。，？！…]/.test(text[i])){
@@ -77689,8 +77689,9 @@ function speakLine(text,elder){
  const u=voice=new SpeechSynthesisUtterance(text)
  const voices=speechEngine.getVoices().filter(v=>v.localService&&/^zh[-_]CN/i.test(v.lang))
  if(!voices.length&&speechEngine.getVoices().length){voice=null;return fallback()}
- u.voice=voices.find(v=>elder?/Kangkang|Yunxi|Male\b/i.test(v.name):/Huihui|Yaoyao|Xiaoxiao/i.test(v.name))||voices[0]||null
- u.lang='zh-CN';u.rate=elder?.98:1.08;u.pitch=elder?.74:1.14
+ u.voice=voices.find(v=>elder?/Kangkang|Yunxi|\bMale\b/i.test(v.name):wang?/Huihui|Xiaoxiao/i.test(v.name):/Yaoyao|Yunyang/i.test(v.name))||voices[0]||null
+ u.lang='zh-CN';u.rate=(elder?.96:wang?1:1.04)-(/…/.test(text)?.06:0)
+ u.pitch=(elder?.93:wang?1:1.06)+(/[？?]$/.test(text)?.03:0)
  voiceEnd=performance.now()+text.length*300+1600
  u.onend=()=>{if(voice===u)voice=null}
  u.onerror=()=>{if(voice===u){voice=null;fallback()}}
@@ -78426,6 +78427,11 @@ function converse(){
  modal('talk');rowActions=[]
  residentCard(0,neighbour.relation,neighbour.mood+' · '+activityLabel())
  spring.options(0)
+ if(stage===1&&room===1&&!facts.has('boxLater'))option('陈伯，我现在腾不开手',()=>{
+  facts.add('boxLater');cancelDialogue();sayLine('陈伯，我这会儿有点事。',false,{elder:'没事儿，先忙你的。箱子搁这儿又跑不了。'})
+  notice('可以先逛逛，回来抱起箱子就能继续。')
+ })
+ if(!days.napping&&facts.has('hidMeal'))option('说实话，那碗面我没吃',firstMeal.confess)
  if(!spring.inviting&&visiting()&&!facts.has('visit'))option('接过陈伯带来的东西',receiveVisit)
  if((stage===6||stage===7)&&room===2&&!toys.carrying)option(stage===6?'问问晚饭':'接过热面',continueStory)
  if(toys.held?.kind==='firstBowl')option('把空碗还给陈伯',()=>toys.give())
@@ -78632,6 +78638,11 @@ function openRadioOptions(){
    chenSays('哎，正唱到这儿呢。');radio.wait=undefined
   }
  })
+ if(stage===10&&room===2&&npc.visible&&radio.on&&station(radio.freq)==='戏曲')option('趁陈伯听戏，故意拧到杂音',()=>{
+  radio.freq=88;radio.soft=false;radio.wait=undefined;rustle(2100,.24,.07)
+  bonds.change(0,'detune')
+ })
+ if(facts.has('offense-detune'))option('帮陈伯调回戏曲台',()=>{radio.freq=97;radio.on=true;radio.soft=true;radio.wait=undefined;notice('戏曲台调回来了。去跟陈伯说一声吧。')})
  option('返回',()=>{});selectRow(0)
 }
 
@@ -78915,7 +78926,7 @@ function residentCard(i,relation,mood){
  const {name,total,hurt}=bonds.profile(i)
  const status=hurt?'有点别扭':total>=7?'彼此惦记':total>=4?'亲近的朋友':total>=1&&relation==='住在楼道那头'?'熟悉的邻居':relation
  const peer=facts.has('partyVisit')?'多年老友':neighbours.exchanged?'常来往的邻居':'同楼邻居'
- const greeting=!i&&days.asleep?'呼……':hurt?'刚才那事儿，我还得缓缓。':i?'小默，找王姨有事呀？':total>=4?'小默，来坐坐吧。':'小默，怎么啦？'
+ const greeting=!i&&days.asleep?'呼……':!i&&days.napping?'我去眯一会儿。':hurt?'刚才那事儿，我还得缓缓。':i?'小默，找王姨有事呀？':total>=4?'小默，来坐坐吧。':'小默，怎么啦？'
  const roomName=i?'202 室':'204 室'
  social.classList.add('dialogue')
  social.innerHTML=`<div class="who">${name}<span>${roomName}　/　${status}</span></div>
@@ -79747,14 +79758,12 @@ const bonds=(()=>{
     "冒犯后主动道歉，恢复一点",
     1,
     [
-      "行，知道你不是存心的。咱们说开了就好。",
-      "下回看着点。来，坐会儿。",
-      "听见了，小默。气还没消，可我不跟你记仇。"
+      "行啦，下回可别了。",
+      "知道了。来，坐会儿。"
     ],
     [
-      "这声对不起我收下了，下回注意。",
-      "说开了就行。下次可别再吓我。",
-      "我还得缓缓。你肯来讲，我挺高兴的。"
+      "行，咱们翻篇。",
+      "好啦，下回留点神。"
     ]
   ],
   "box": [
@@ -79888,10 +79897,10 @@ const bonds=(()=>{
     "选择道歉时陈默先说",
     0,
     [
-      "对不起，陈伯。刚才是我没注意分寸。"
+      "陈伯，刚才是我不对。"
     ],
     [
-      "王姨，对不起。刚才给您添麻烦了。"
+      "王姨，对不住啊。"
     ]
   ],
   "mess": [
@@ -79930,7 +79939,14 @@ const bonds=(()=>{
     ],
     []
   ],
-  "returnBowl": ["还了空碗", 1, ["吃得惯就好。下回别端走了，坐这儿跟我一起吃。"], []],
+  "returnBowl": [
+    "还了空碗",
+    1,
+    [
+      "吃得惯就好。下回别端走了，坐这儿跟我一起吃。"
+    ],
+    []
+  ],
   "supper": [
     "一起吃晚饭",
     2,
@@ -80050,8 +80066,60 @@ const bonds=(()=>{
       "留着配茶正好，谢谢小默。"
     ],
     []
+  ],
+  "startle": [
+    "故意惊醒陈伯",
+    -2,
+    [
+      "哎哟！……我这心啊，还扑通扑通的。",
+      "小默！我才眯着。你这孩子……"
+    ],
+    []
+  ],
+  "detune": [
+    "故意调走戏曲台",
+    -2,
+    [
+      "哎，正要唱呢！快给我拧回来。",
+      "小默，这段我等了半天了。"
+    ],
+    []
+  ],
+  "snap": [
+    "冲陈伯发了脾气",
+    -2,
+    [
+      "……行。那我把筷子收了。",
+      "哦。嫌我啰嗦了，是吧。"
+    ],
+    []
+  ],
+  "reconcile": [
+    "重新留座",
+    0,
+    [
+      "来，坐吧。面还热着呢。"
+    ],
+    []
+  ],
+  "honestMeal": [
+    "还碗时说了实话",
+    0,
+    [
+      "不合口味啊？下回你先告诉我，省得白煮。"
+    ],
+    []
+  ],
+  "truth": [
+    "主动说出实情",
+    0,
+    [
+      "我还当你爱吃，差点又下了一锅。下回直说啊。"
+    ],
+    []
   ]
 }
+
  const people=['陈伯','王姨'].map(name=>({name,total:0,last:'',hurt:false,seen:new Set(),times:{},turn:{},thanks:[]}))
  const feed=document.createElement('div')
  feed.id='bondFeed';feed.hidden=true;document.body.append(feed)
@@ -80086,6 +80154,10 @@ const bonds=(()=>{
   if(key==='apology'&&!a.hurt)return
   if(n<0&&lifeTime-(a.times[key]??-100)<(key==='again'?2:12))return
   a.seen.add(key);a.times[key]=lifeTime;a.total+=n
+  if(!i&&['snap','detune','startle'].includes(key)){
+   for(const k of ['snap','detune','startle'])facts.delete('offense-'+k)
+   facts.add('offense-'+key)
+  }
   if(n<0){if(i===0&&days.napping)days.wake(true);a.hurt=true;if(!i)neighbour.react(key,true)}
   if(key==='apology'||key==='fixPot'&&a.last.includes('花盆'))a.hurt=false
   a.last=(n>0?'+':'')+n+'　'+why
@@ -80125,7 +80197,14 @@ const bonds=(()=>{
  function apologizeOption(i){
   if(people[i].hurt)option('为刚才的事道歉',()=>{
    if(lineActive(performance.now())||pendingReply){notice('等对方说完吧。');return}
-   sayLine(pick(i,'sorry'),false);change(i,'apology');mo.connect(i);mo.feel('把那句对不起说出口，心里好受多了。')
+   const lines={snap:'陈伯，刚才我冲您撒气了。对不起。',startle:'陈伯，对不起。我没想到真会吓着您。',detune:'对不起，陈伯。我不该乱拧您的收音机。'}
+   const reason=!i&&Object.keys(lines).find(k=>facts.has('offense-'+k))
+   sayLine(lines[reason]||pick(i,'sorry'),false);change(i,'apology');
+   if(reason){
+    facts.delete('offense-'+reason)
+    if(reason==='snap'&&days.canDine&&room===2){days.reserve();speak(i,'reconcile')}
+   }
+   mo.connect(i);mo.feel('把那句对不起说出口，心里好受多了。')
   })
  }
  return {tick,impact,witness,change,chat,apologizeOption,
@@ -80258,7 +80337,7 @@ const days=(()=>{
   if(initiative){
    facts.add('askedToStay')
    cancelDialogue()
-   sayLine('陈伯……我今天能留下来，跟您一起吃吗？',false,{elder:'当然能啊。小默，你肯开这个口，我可高兴了。',reply:'那我来摆筷子。'})
+   sayLine('陈伯……我今天能留下来，跟您一起吃吗？',false,{elder:'那还用问？去，自己拿双筷子。',reply:'那我来摆筷子。'})
    return
   }
   chenSays(supperCount?'筷子早给你摆好了。':'坐，我再添一双筷子。')
@@ -80280,8 +80359,10 @@ const days=(()=>{
   }
   if(!home())return
   if(nap){
+   if(seated<=.8)return
    if(!covered&&seated>.8)option('给陈伯盖毯子',cover)
-   option('轻轻叫醒他',()=>wake(true));return
+   option('轻轻叫醒他',()=>wake(true))
+   option('故意拍手吓他一跳',()=>{if(nap){wake();thanks=false;impact();bonds.change(0,'startle')}});return
   }
   if(angry(0))return
   if(sick&&!props.porridge.visible)option('说起最近的咳嗽',care)
@@ -80292,7 +80373,11 @@ const days=(()=>{
    else option('留下来一起吃面',join)
    if(setDay!==day)option('帮忙摆碗筷',()=>{props.extra.visible=true;setDay=day;impact();bonds.change(0,'table')})
    option('带一碗回去吃',()=>{finished=day;props.extra.visible=false;props.take.visible=true;chenSays('行，给你放书桌上。别搁凉了。')})
-   option('今天先不吃了',()=>{finished=day;props.extra.visible=false;chenSays('好，饿了再来。')})
+   option('今天先不吃了',()=>{finished=day;props.extra.visible=false;chenSays('行，回去记得吃点东西。')})
+   option('别管我吃没吃，烦不烦啊',()=>{
+    props.extra.visible=false;cancelDialogue();sayLine('我吃不吃饭，您能不能别老问了？',false)
+    bonds.change(0,'snap')
+   })
   }
  }
  function care(){
@@ -80511,8 +80596,8 @@ const community=(()=>{
 const firstMeal=(()=>{
  const home=new V(-2.62,.925,-.855)
  let entry=null,action='',elapsed=0,bite=0
- const prompt=toys.bind(0,tray,'吃陈伯做的面',eat,[-2.62,.99,-.855],2.15)
- prompt.available=()=>stage===10&&tray.visible&&!facts.has('ateFirst')
+ const prompt=toys.bind(0,tray,'陈伯送来的面',chooseMeal,[-2.62,.99,-.855],2.15)
+ prompt.available=()=>stage===10&&tray.visible&&!facts.has('ateFirst')&&!facts.has('discardedMeal')
  prompt.highlight=[soupBowl]
  const strands=new T.Group()
  sticks.add(strands)
@@ -80524,6 +80609,18 @@ const firstMeal=(()=>{
  const held=()=>entry&&toys.held===entry
  function begin(kind){
   cancelDialogue();action=kind;elapsed=bite=0;busy=true;keys.clear();drag=false;focusMove=null;deselect()
+ }
+ function chooseMeal(){
+  if(!prompt.available()||busy||toys.carrying)return
+  modal('meal');social.innerHTML='<nav><small>陈伯送来的面</small></nav>'
+  option('趁热吃',eat)
+  option('倒掉这碗面',()=>{
+   if(!prompt.available())return
+   facts.add('discardedMeal');empty();rustle(520,.45,.05);dirty=true;renderer.shadowMap.needsUpdate=true
+   mo.feel('倒是倒了。等会儿还碗，他要问起来呢？')
+   notice('面倒掉了。空碗还在桌上。')
+  })
+  option('先放着',()=>{});selectRow(0)
  }
  function eat(){
   if(!prompt.available()||busy||toys.carrying)return
@@ -80544,21 +80641,39 @@ const firstMeal=(()=>{
  }
  function give(){
   if(days.napping)return notice('陈伯睡着了，等他醒了再还吧。')
-  begin('give')
+  if(!facts.has('discardedMeal'))return begin('give')
+  modal('meal');social.innerHTML='<nav><small>陈伯接过碗前，问你吃得惯吗</small></nav>'
+  option('说实话，面让我倒了',()=>begin('give'))
+  option('骗他说吃完了',()=>begin('lie'))
+  option('先不还了',()=>{});selectRow(0)
+ }
+ function confess(){
+  if(!facts.delete('hidMeal'))return
+  cancelDialogue();sayLine('陈伯，上回我骗您了。那碗面……我给倒了。',false)
+  bonds.change(0,'truth');mo.feel('这回总算说出来了。')
  }
  function tick(dt){
   if(!action)return
   elapsed+=dt;dirty=true
-  if(action==='give'){
+  if(action==='give'||action==='lie'){
    const u=Math.min(1,elapsed/1.35),k=smooth(u/.85)
    const end=new V(-.18,1,.38).applyQuaternion(npc.quaternion).add(npc.position)
    soupBowl.position.lerp(end,k)
    grip(soupBowl,-.02,.035)
    if(u<1)return
+   const lie=action==='lie'
    action='';busy=false;toys.finishReturn()
    remember('returnedFirst','把第一碗面的空碗亲手还给陈伯')
-   impact();sayLine('陈伯，碗给您。面我全吃完了。',false)
-   mo.connect(0);bonds.change(0,'returnBowl');return
+   impact();mo.connect(0)
+   if(lie){
+    facts.add('hidMeal');sayLine('嗯……吃完了。',false,{elder:'那就好。下回还照这个味儿做。'})
+    mo.feel('他还想再给我做。要不，找个机会跟他说实话？')
+   }else if(facts.has('discardedMeal')){
+    sayLine('我没吃……给倒了。对不起，陈伯。',false);bonds.change(0,'honestMeal')
+   }else{
+    sayLine('陈伯，碗还您。汤都让我喝光了。',false);bonds.change(0,'returnBowl')
+   }
+   return
   }
   const u=Math.min(1,elapsed/3.6),phase=(u*3)%1
   const lift=smooth(phase*2)*(1-smooth((phase-.56)/.44))
@@ -80582,9 +80697,9 @@ const firstMeal=(()=>{
   sayLine('好久没吃到这么热乎的面了。',false)
   notice('对准空碗按 E 拿起，可以亲手还给陈伯。')
  }
- return {tick,give,
+ return {tick,give,confess,
   snapshot(){return entry&&!facts.has('returnedFirst')?{room:entry.r,pos:(held()?entry.spawn:soupBowl.position).toArray(),held:!!held()}:null},
-  restore(saved){if(facts.has('ateFirst'))empty(saved)}
+  restore(saved){if(facts.has('ateFirst')||facts.has('discardedMeal'))empty(saved)}
  }
 })()
 
@@ -80685,7 +80800,14 @@ const spring=(()=>{
  }
  function options(i){
   if(!running)return
-  if(i&&returning&&!facts.has('flowerHome'))option('收下凤仙花',takeFlower)
+  if(i&&returning&&!facts.has('flowerHome')){
+   option('收下凤仙花',takeFlower)
+   option('王姨，还是放您窗台吧',()=>{
+    returning=false;heldSeconds=0;facts.add('flowerDeclined');refresh()
+    cancelDialogue();sayLine('也成。我养着，你路过可得来看看。',false,'','王姨：')
+    community.record('declinedFlower','王姨把凤仙花留在了自己那边。')
+   })
+  }
   if(!i&&inviting&&visit==='knock'&&!sequence.length){
    option('回应陈伯的邀请',answer)
   }
@@ -80697,7 +80819,7 @@ const spring=(()=>{
  }
  function wangRoutine(dt,actor,move,face,change){
   if(!running||stage!==10||hand)return false
-  if(!seeded||facts.has('flowerHome')&&!returning)return false
+  if(facts.has('flowerDeclined')||!seeded||facts.has('flowerHome')&&!returning)return false
   const canPlant=!planted
   const canReturn=planted&&days.day>=Math.max(3,planted+1)&&!facts.has('flowerLeft')&&!facts.has('flowerHome')&&days.hour>=7&&days.hour<21
   if(!canPlant&&!canReturn&&!returning)return false
@@ -81040,14 +81162,14 @@ const mo=(()=>{
   if(toys.held?.kind==='firstBowl')return elder('还碗的时候，得好好跟陈伯说声谢谢。')
   if(toys.carrying)return null
   if(feeling&&lifeTime<until)return [feeling]
-  if(!has('ateFirst')&&tray.visible)return route('肚子有点饿了。陈伯给我的面还在桌上。',0,new V(-2.62,.96,-.855),'面碗')
+  if(!has('ateFirst')&&!has('discardedMeal')&&tray.visible)return route('肚子有点饿了。陈伯给我的面还在桌上。',0,new V(-2.62,.96,-.855),'面碗')
   if(h>=22||h<6||now()-rested>=960)return rest('眼睛都快睁不开了。回床上睡一觉吧。')
   if(day===1&&room===0)return rest(has('returnedFirst')?'今天跟陈伯说了好多话。早点睡吧。':'明早去还碗吧。先睡一觉。')
   if(h>=17&&h<21&&has('invitedMeal')&&!has('springEnd')&&days.canDine)return elder('陈伯说给我留了座。别让他等太久。')
   if(room===1&&aunt&&has('seedHint')&&!spring.seeded&&presents.has('seeds'))return ['凤仙花种……我包里就有一包。',aunt,'王姨']
-  if(h<13&&!has('returnedFirst')&&has('ateFirst')){
+  if(h<13&&!has('returnedFirst')&&(has('ateFirst')||has('discardedMeal'))){
    const bowl=firstMeal.snapshot()
-   if(bowl)return route('昨天那碗面真好吃。空碗还没还给陈伯呢。',bowl.room,new V(...bowl.pos),'空碗')
+   if(bowl)return route(has('discardedMeal')?'空碗还得还。他要是问我，该怎么说呢？':'昨天那碗面真好吃。空碗还没还给陈伯呢。',bowl.room,new V(...bowl.pos),'空碗')
   }
   if(day>=2&&room===0&&!has('morningMeet')&&h<13)return route('门外是王姨的声音。他们在聊什么呢？',1,null,'走廊')
   if(h>=17&&h<21&&days.canDine&&now()-ate>=240)return elder(canAsk()?'有点饿了。今天，能不能自己开口问问陈伯？':'对门飘来面汤的香味。去看看陈伯吧。')
